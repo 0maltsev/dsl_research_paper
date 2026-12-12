@@ -1,0 +1,39 @@
+\begin{tikzpicture}[
+  node distance=7mm and 6mm,
+  box/.style={draw,rounded corners,align=center,minimum height=10mm,
+              minimum width=28mm,fill=white,font=\small},
+  check/.style={draw,double,double distance=1pt,rounded corners,align=center,
+                minimum height=10mm,minimum width=28mm,fill=gray!12,font=\small},
+  obligation/.style={draw,dashed,rounded corners,align=center,minimum height=10mm,
+                     minimum width=28mm,fill=white,font=\small},
+  arrow/.style={-{Latex[length=2mm]},thick},
+  assoc/.style={densely dotted,thick}
+]
+\node[box] (source) {\Lang{}\\module};
+\node[check,right=of source] (front) {type, size,\\candidate-cost checks};
+\node[box,right=of front] (core) {typed core\\and summaries};
+\node[check,right=of core] (bir) {validated BIR\\and liveness};
+
+\node[check,below=10mm of bir] (scalar) {validated\\scalar Wasm};
+\node[box,left=of scalar] (aot) {frozen AOT backend\\trusted boundary};
+\node[box,left=of aot] (native) {variant native\\artefacts};
+\node[obligation,below=8mm of scalar] (scalarpo) {open scalar simulation\\and no-fault POs};
+
+\node[box,below=8mm of aot] (simd) {separate SIMD\\lowering};
+\node[check,left=of simd] (simdwasm) {validated\\SIMD Wasm};
+\node[obligation,left=of simdwasm] (simdpo) {open PO-SIMD};
+
+\draw[arrow] (source)--(front);
+\draw[arrow] (front)--(core);
+\draw[arrow] (core)--(bir);
+\draw[arrow] (bir)--(scalar);
+\draw[arrow] (scalar)--(aot);
+\draw[arrow] (aot)--(native);
+\draw[assoc] (scalar)--(scalarpo);
+\draw[assoc] (bir)--(scalarpo);
+
+\draw[arrow] (bir.south west)--(simd.north east);
+\draw[arrow] (simd)--(simdwasm);
+\draw[arrow] (simdwasm.north)--(aot.south);
+\draw[assoc] (simdwasm)--(simdpo);
+\end{tikzpicture}

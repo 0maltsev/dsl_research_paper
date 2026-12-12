@@ -1,0 +1,96 @@
+\section{AOT-Wasm Translation Specification}
+\label{sec:compiler}
+
+This section specifies, but does not implement, a compiler architecture. The scalar path is the subject of the preservation target. SIMD is a separately identified target transformation and never changes the source cost judgment.
+
+\begin{figure}[t]
+\centering
+\input{figures/pipeline}
+\caption{Specification and assurance boundaries. Double solid borders denote statically checked artefacts, dashed borders denote open proof obligations, and single solid borders denote representations, transformations, or trusted stages. The separate SIMD path is named explicitly; no distinction depends on colour.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Front end and normalisation}
+
+The front end performs parsing, name resolution, primitive-table lookup, type/effect checking, exact/upper/capacity size analysis, proof checking for bounded counts, call-order validation, and module-memory admissibility. Each accepted expression carries its type, size shape, source location, scalar source summary, and footprint transformer. Rejected text has no core representation.
+
+Proof-oriented normalisation makes source order explicit only through typed administrative bindings and explicit control-flow structure. It preserves literals, conditionals, folds, and builders as distinct constructs. It does not constant-fold, eliminate, duplicate, merge, hoist, sink, or share a source operation, even when that operation is pure, and it does not reassociate binary64 expressions. Consequently the scalar source event trace and rooted live-object trace are unchanged up to zero-event administrative steps. Target optimisation performed later by the Wasm/AOT toolchain may erase or transform work, but it is outside PO-NORM and does not retroactively alter the previously computed source candidate bound.
+
+\subsection{BIR states and well-formedness}
+
+The intermediate language $\IR$ is a typed, first-order, SSA-like control-flow graph. Its operands, instructions, terminators, blocks, functions, modules, call-stack states, initial/final configurations, and small-step rules are defined in \cref{app:bir-machine}. Determinism of that transition relation is conditional on a validated function and the functional scalar primitive table.
+
+Every memory operation carries a region capability
+\[
+ \mathsf{cap}\in\{\mathsf{inputRead},\mathsf{freshInit},
+                    \mathsf{scratchInit},\mathsf{outputWrite}\}.
+\]
+An $\mathsf{inputRead}$ region is immutable. $\mathsf{freshInit}$ may write each builder header/element position once before a seal operation and never afterward. $\mathsf{scratchInit}$ is private compiler storage with no related live source object; it cannot be used to overwrite bytes in the current memory injection. $\mathsf{outputWrite}$ is caller-owned result storage and becomes observable only on successful status. There is no capability for arbitrary mutation of a live immutable source array.
+
+A well-formed BIR function has dominated typed definitions, consistent block arguments, one terminator per block, direct rank-decreasing calls, explicit status paths, and checked regions. Each fold has a loop certificate $(N,n,k)$ proving $0\leq k\leq n\leq N$ and one monotone increment. Each builder has a region, initialised-prefix value $j$, proof $0\leq j\leq n\leq N$, unique writes below $j$, and a seal transition only at $j=n$. The validation judgments are in \cref{app:bir-machine}.
+
+\subsection{Liveness, frames, and reuse}
+
+At every normalised point $q$, $\mathsf{Live}(q)$ is the set reachable from its environment, continuation, accumulator, literal/builder prefix, actual arguments, and pending result. A certificate assigns each local object $\alpha$ a slot $(o_\alpha,z_\alpha,A_\alpha)$ and proves capacity/alignment plus
+\[
+ \alpha\ne\beta\land
+ \mathsf{LiveAt}(\alpha,q)\land\mathsf{LiveAt}(\beta,q)
+ \Longrightarrow [o_\alpha,o_\alpha+z_\alpha)\cap
+ [o_\beta,o_\beta+z_\beta)=\varnothing.
+\]
+It also supplies the derivation $\mathsf{Roots}(q)\cap\mathsf{Reach}(\alpha)=\varnothing$ before reuse. The finite checking judgment is in \cref{app:bir-live}. If checking fails, an injective no-reuse layout assigns every reservation a distinct aligned slot; this fallback is always admissible when its total extent fits the 32-bit module bound.
+
+At semantic point $t$, the source-to-target placement partitions live local objects into frame-mapped $L_F(t)$ and caller-output-mapped $L_O(t)$. Define
+\[
+ P_F=\max_t\sum_{\alpha\in L_F(t)}\mathsf{region}(\alpha),
+ \quad P_O=\max_t\sum_{\alpha\in L_O(t)}\mathsf{region}(\alpha),
+ \quad P_S=\max_t\left(F_t+O_t\right).
+\]
+$P_S$ is the source peak $p$; in general it is no greater than $P_F+P_O$. Aggregate results constructed directly in caller output are charged in $O_t$, not again in the callee frame. Let $F_f$ be the aligned extent of all slots and padding assigned to one activation of $f$, excluding input and output regions. The checked placement must show $F_t\leq F_f$ for points in that activation. With acyclic calls, maximum stacked frame bytes are
+\[
+ \mathsf{Stack}(f)=F_f+\max_{g\in\mathsf{calls}(f)}\mathsf{Stack}(g),
+ \qquad \max\varnothing=0.
+\tag{1}
+\]
+Aggregate call results are constructed in a destination region reserved by the caller; no pointer into a returned callee frame escapes. For every entry, the checked ABI output extent must dominate $O_t$ on every path. Thus the source local peak is explained by frame and output placements without counting the same aggregate in both.
+
+\subsection{Lowering obligations}
+
+Scalar primitives map to the exact-width BIR operation or an explicit declared-error edge. A source conditional maps to one conditional terminator and a join with typed block parameters. Products use the fixed representation table. General indexing loads the runtime length, proves/branches on bounds, and computes an offset only on the successful edge. A static index proof may remove the dynamic branch only when it dominates the access.
+
+A literal lowers by one reservation followed by the distinct fragments $G_0,\ldots,G_{m-1}$ in source order, one initialisation-only write after each successful fragment, and one seal; it has no loop header, index test, or repeated body. A numeric fold lowers to preheader, header, body, latch, and exit blocks. Header parameters carry $k$, $n$, and accumulator representation. The back edge is permitted only with the loop certificate and the checked $k+1\leq n\leq N$. An immutable builder separately reserves its assigned fresh region, repeats its single indexed body fragment in increasing index order, performs one initialisation-only write per success, seals the header at $n$, and exposes the resulting pointer only after sealing. Early error paths expose neither kind of partial object.
+
+Direct calls evaluate actuals left-to-right, pass immutable pointers and caller-owned aggregate-result destinations, and propagate the first nonzero status. A callee cannot write an input capability. These obligations cover array literal, builder, fold, call, and returned aggregate cases separately in the traceability matrix of \cref{app:lowering}.
+
+\subsection{Wasm memory and ABI admissibility}
+\label{sec:compiler-memory}
+
+The primary target uses one non-growing Wasm 32-bit linear memory. Let $U=2^{32}$ and let $\mathsf{align}(b,A)$ be checked alignment to power-of-two $A$. For every region with base $b$ and capacity representation size $z$, the validator proves in mathematical integers
+\[
+ 0\leq b<U,\qquad b+z\leq U,
+\]
+before encoding the address as an $\Ithirtytwo$ bit vector. The array header is two little-endian 32-bit fields (length and capacity), followed by the aligned element area. All products, offsets, $H+Nw(\tau)$ terms, alignments, and page rounding are checked for overflow before lowering.
+
+Let $b_I=0$, $e_I=\mathsf{align}(b_I+\mathsf{ABIIn},A)$,
+$b_O=e_I$, $e_O=\mathsf{align}(b_O+\mathsf{ABIOut},A)$,
+$b_F=e_O$, $e_F=\mathsf{align}(b_F+\mathsf{Stack}(f_{\mathrm{entry}}),A)$,
+and $b_R=e_F$. Module admissibility requires
+\[
+ \mathsf{MemReq}=\mathsf{align}(b_R+\mathsf{runtimeReserve},65536)\leq U.
+\tag{2}
+\]
+Each named interval must also satisfy its own checked endpoint and all required disjointness predicates. $\mathsf{ABIIn}$ and $\mathsf{ABIOut}$ include internal layout padding; $\mathsf{Stack}$ includes frame-alignment gaps; $\mathsf{runtimeReserve}$ includes only runtime metadata not already counted. Wasm operand-stack storage held outside linear memory is recorded as an engine resource rather than added to (2). These categories make aggregate output part of $\mathsf{ABIOut}$, not a second frame allocation. Kernel-specific expressions such as $n+1$ require $n\leq N_{\max}-1$.
+
+The module exports one contract entry and, only if the ABI requires it, memory. The entry receives input/output offsets and returns an $\Ithirtytwo$ status. Status zero denotes success; nonzero values injectively encode declared errors. The core module has no imports, start function, memory growth, table, indirect call, reference type, shared memory, thread, atomic, exception, or callback. Source errors use status edges, never Wasm traps.
+
+\subsection{Control and numeric lowering}
+
+BIR blocks are structured into Wasm \texttt{block}, \texttt{loop}, \texttt{if}, and \texttt{br}. The structuring relation must neither duplicate nor reorder a primitive, call, builder write, or error edge. Scalar integer arithmetic and comparisons map to the matching Wasm operations in \cref{tab:primitive-complete}; checked signed division is guarded before the potentially trapping target instruction. Binary64 mappings forbid relaxed operations, reassociation, reciprocal approximation, excess precision, and contraction.
+
+The native C++ oracle/baseline must use fixed-width formulations without signed-overflow undefined behaviour and the same checked division and binary64 order. Transcendentals such as \texttt{pow} and host \texttt{libm} calls are excluded from the formal core and confirmatory kernels.
+
+\subsection{AOT and target SIMD}
+
+Validated scalar Wasm is precompiled by a frozen AOT engine before timed execution. Compilation, instantiation, first call, and steady-state invocation are distinct metrics. The engine, backend, version, target features, validator, and flags are immutable experimental factors.
+
+Optional SIMD lowering starts from validated BIR and yields a separate module/configuration for K1 or K2 only. Eligibility, lane grouping, masks, remainder path, and reduction order are explicit. Its target event trace may count vector instructions and lanes, but these counts are not inserted into the scalar source cost. SIMD equivalence is PO-SIMD and its performance is RQ5; K3 remains MS/PO only, and failure of that obligation does not alter the scalar language definition.

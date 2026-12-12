@@ -1,0 +1,74 @@
+\section{Background and Related Work}
+\label{sec:related}
+
+The relevant literature establishes different kinds of evidence: language restrictions may imply finitary evaluation; resource systems may prove a bound relative to a cost semantics; compilation work may establish a simulation; and performance studies measure a particular runtime boundary. These results are complementary but not interchangeable.
+
+\subsection{Restricted contract languages}
+
+Simplicity removes loops and recursion from typed combinators and supplies denotational and Bit Machine models intended to support pre-execution time/space reasoning~\cite{oconnor2017simplicity}. SCUR is more directly concerned with deployment-time resource upper bounds: it excludes unbounded loops/recursion, composes operation and branch costs, distinguishes reusable stack resources through frame/depth accounting, and reports a preliminary prototype~\cite{knecht2020scur}. SCUR therefore prevents any claim that bounded contract resource accounting is new in itself. Its blockchain runtime, affine function-pointer mechanism, and abstract physical-resource formulas differ from the pure array language, explicit peak-live object graph, and source-to-Wasm relation specified here.
+
+Scilla separates pure computation from state transition and communication~\cite{sergey2019scilla}; Nomos combines linear/session types and automatic amortised analysis for communicating contracts~\cite{das2021nomos}; and a formal model of Algorand captures a stateless authorization-expression boundary~\cite{bartoletti2021algorand}. These works motivate explicit effect boundaries, but their transaction, state, or protocol semantics differ from bounded numerical and decision kernels. The wider contract-language design space likewise shows that resource accounting depends on choices about communication, atomicity, state, and assets~\cite{sergey2022next700}.
+
+\subsection{Static resource analysis and cost models}
+
+Gastap derives parametric EVM gas bounds~\cite{albert2021fumes}, GASOL applies multiple cost models to analysis and optimisation~\cite{albert2020gasol}, and exact gas-cost analysis proves a Hoare-style resource system against an explicit gas semantics~\cite{das2020exactgas}. Asparagus synthesises linear and polynomial parametric gas upper bounds using algebraic-geometric certificates and establishes completeness results for its template setting; its implementation was evaluated on deployed Solidity contracts~\cite{cai2023asparagus}. These works are substantially more general in bound synthesis than BoundFin's finite bounded sums. They target gas/contract analysis rather than a peak-live immutable-object semantics and source-to-Wasm simulation.
+
+Automatic amortised analysis derives polynomial bounds by potential~\cite{hoffmann2010polynomial,hoffmann2017ocaml}; certified variants produce compositional derivations~\cite{carbonneaux2015compositional}. Indexed and liquid-resource types expose value/size invariants~\cite{wang2017timl,knoth2020liquid}; recurrence extraction and relational systems provide denotational or comparative cost views~\cite{kavvos2020recurrence,cicek2017relational}. A recent HOL4 formalisation establishes a reasonable time-and-space cost model for call-by-push-value via simulations with abstract machines and Turing machines~\cite{chen2025cbpv}. Its mechanised complexity result reinforces the need to state what a cost model counts, but it does not supply the object-capacity/peak-memory analysis or Wasm translation relation needed here.
+
+High-level events require a separate link to machines. Learned cost semantics calibrates coefficients experimentally for a fixed compiler/platform~\cite{das2017ml}. End-to-end stack-bound verification instead preserves a particular quantitative trace property through compilation~\cite{carbonneaux2014stack}. These precedents motivate the separation between scalar source soundness, optional target-event envelopes, and measured time.
+
+\subsection{Wasm semantics and compilation assurance}
+
+WebAssembly provides typed structured control, modules, and linear memory~\cite{haas2017wasm}. Isabelle and Coq mechanisations prove properties of core Wasm versions and supply executable components~\cite{watt2018mechanising,watt2021two}; they do not verify a new source compiler. CompCert illustrates pass-wise machine-checked simulation~\cite{leroy2009compcert}, while DeepSEA applies verified compilation to contracts~\cite{sjoberg2024deepsea}. Alive2 provides bounded translation validation rather than a universal compiler proof~\cite{lopes2021alive2}. Tezla and WAMI show the analytical/engineering value of explicit intermediate representations, but the inspected versions do not discharge this paper's source-to-Wasm obligations~\cite{reis2020tezla,kang2025wami}. Crocus further shows that Wasm-to-native instruction selection is a separate, operation- and backend-specific trust boundary~\cite{vanhattum2024crocus}.
+
+\subsection{Wasm performance and financial kernels}
+
+Native-relative Wasm performance is workload, runtime, compilation-mode, and architecture dependent. Browser-era work links gaps to generated code~\cite{jangda2019notsofast}; cross-architecture evaluation separates execution/startup and target effects~\cite{kakati2024crossarch}. Moron and Wallentowitz compare embedded Wasm runtimes with native and other virtual machines, including memory characteristics and the effect of AOT/runtime options~\cite{moron2025benchmarking}; this supersedes the earlier position-level evidence in the supplied corpus~\cite{wallentowitz2022embedded}. Lumos decomposes serverless lifecycle, I/O/serialisation, compute, cold/warm, and runtime effects across interpreted and AOT Wasm~\cite{marcelino2025lumos}. Its serverless/container boundary is not the present low-latency contract call, but its decomposition principle directly motivates the D0--D5 diagnostic design.
+
+The inspected Black--Scholes study shows that vectorisation, layout, precision, NUMA, and transfer policy can materially alter financial-kernel comparisons~\cite{panova2022blackscholes}. It supplies no Wasm result for this paper. Accordingly, matched scalar, production-optimised, and K1/K2 explicit-SIMD comparisons are distinct; K3 has no explicit-SIMD treatment.
+
+\subsection{Positioning and evidence status}
+
+\Cref{tab:prior-status} records what representative inspected works establish, without mixing those completed publications with the present plan. The contribution here is best described as integrative: one specification connects capacity-indexed builders/folds, exact/upper/capacity size transformers, cumulative and peak-live resource summaries, changing memory injections with certified reuse, a scalar BIR-to-Wasm proof plan, and a financial-kernel experiment boundary. Those technical choices are concrete, but the manuscript does not claim that each individual idea is unprecedented or that the target results are proved.
+
+\begin{table*}[t]
+\centering
+\caption{Status of representative prior contributions in the inspected sources. “Proved” and “mechanised” are used only when the cited work reports that evidence; absence refers only to the compared dimension.}
+\label{tab:prior-status}
+\small
+\begin{tabularx}{\textwidth}{@{}P{0.18\textwidth}Y Y P{0.21\textwidth}@{}}
+\toprule
+Work & Restricted/resource contribution & Compilation or evaluation contribution & Evidence status in cited work \\
+\midrule
+Simplicity~\cite{oconnor2017simplicity} & Finitary language and static resource model & No Wasm/native financial comparison & Specified with formal arguments; implemented ecosystem outside compared claim \\
+SCUR~\cite{knecht2020scur} & Static multi-resource formulas, including reusable stack treatment & Preliminary contract/runtime prototype; no Wasm preservation & Specified and prototyped; no mechanised source-to-Wasm proof claimed \\
+Nomos~\cite{das2021nomos} & Resource-aware session types and gas bounds & Contract-language implementation/evaluation, not Wasm translation & Specified and proved at its type-system level; implemented/evaluated \\
+Asparagus~\cite{cai2023asparagus} & Parametric gas-bound synthesis with soundness/completeness results for templates & Solidity tool and large contract evaluation & Proved, implemented, and evaluated; not a bounded source language/backend proof \\
+CBPV cost model~\cite{chen2025cbpv} & Reasonable time/space cost model & Abstract-machine/Turing-machine simulations & Proved and mechanised in HOL4; no Wasm/financial evaluation \\
+Wasm mechanisations~\cite{watt2018mechanising,watt2021two} & No source DSL bound & Core Wasm semantic/type-soundness foundation & Proved and mechanised; not this lowering \\
+CompCert and DeepSEA~\cite{leroy2009compcert,sjoberg2024deepsea} & Resource bounds not the compared main result & Semantics-preserving compilation & Proved/mechanised for their stated languages and targets \\
+WAMI~\cite{kang2025wami} & No source resource theorem & Wasm-oriented IR pipeline and performance study & Implemented and evaluated as a preprint; no complete preservation proof claimed \\
+Wasm studies~\cite{jangda2019notsofast,moron2025benchmarking,marcelino2025lumos} & No source bound theorem & Runtime/native/lifecycle performance & Implemented and evaluated for their configurations; not formal compiler proofs \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\begin{table}[t]
+\centering
+\caption{Current BoundFin evidence ledger. “Specified” is not used as a synonym for proved, implemented, or evaluated.}
+\label{tab:boundfin-status}
+\small
+\begin{tabularx}{\linewidth}{@{}P{0.28\linewidth}Y Y Y@{}}
+\toprule
+Component & Specification & Formal evidence & Artifact evidence \\
+\midrule
+Language and count fragment & mathematical core defined & termination proved; type/size obligations open & not implemented \\
+Scalar candidate cost and peak bound & judgment and recurrences defined & resource-soundness obligation open & not evaluated \\
+Source--BIR--Wasm relation & mathematical translation design & simulation/fault obligations open & not implemented \\
+Matched scalar comparison & protocol specified & not a formal claim & not evaluated \\
+Production-optimised comparison & protocol specified & not a formal claim & not evaluated \\
+K1/K2 explicit-SIMD ablation & target protocol specified & separate proof obligation open & not implemented/evaluated \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\FloatBarrier

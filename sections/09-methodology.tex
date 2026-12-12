@@ -1,0 +1,234 @@
+\section{Experimental Methodology}
+\label{sec:methodology}
+
+This section is a preregisterable design, not an empirical report. Formal proof-obligation status is reported independently from observed conformance; the reproducibility artefact contains the more detailed implementation hand-off.
+
+\subsection{Questions, correctness gates, and estimands}
+
+\begin{description}[leftmargin=2.4em,labelindent=0pt,style=nextline]
+ \item[RQ1] Within the declared conformance/test domain, are any counterexamples found to the instantiated scalar source bounds, and what are component-wise slack and tightness?
+ \item[RQ2] Within the differential suite, are any observable mismatches found among reference semantics, BIR, scalar Wasm, and the semantically constrained C++ oracle?
+ \item[RQ3] For each preregistered kernel--size family, what are the AOT-Wasm/native ratios under (a) matched scalar and (b) production-optimised configurations?
+ \item[RQ4] Within each kernel, how does its own bounded workload-size factor interact with execution form, and what generated-code differences accompany that interaction?
+ \item[RQ5] For the preregistered K1 and K2 families, what are the explicit Wasm and native SIMD speedups over their matched scalar forms, and what is the interaction between those speedups?
+\end{description}
+
+G1 and G2 are correctness gates, not hypotheses that testing can prove:
+\begin{itemize}[leftmargin=*]
+ \item \textbf{G1 (bound-counterexample gate):} report either a reproducible component violation, no counterexample detected in the declared domain, or unresolved coverage/instrumentation. \Cref{target:cost-soundness} remains an open proof obligation in every case.
+ \item \textbf{G2 (translation-counterexample gate):} report either a reproducible $\obs$ mismatch, no mismatch detected in the declared differential suite, or unresolved oracle/coverage. \Cref{target:semantics-preservation,target:fault-exclusion} remain open proof obligations.
+\end{itemize}
+A G1/G2 counterexample blocks affected performance configurations and reopens the corresponding formal obligation. No detected counterexample is evidence about the tested domain only.
+
+Let $y_{spbricj}$ be primary per-contract latency in session $s$, paired process $p$, randomised block $b$, run $r$, invocation $i$, execution form $c\in\{W,C\}$, and family $j=(k,n,z)$. Define the run statistic $m_{spbrcj}=\mathsf{median}_i(y_{spbricj})$ and the process-condition statistic $T_{spcj}=\mathsf{median}_{b,r}(m_{spbrcj})$, giving equal weight to scheduled runs rather than to their invocation counts. The paired log contrast is
+\[
+ D^{x}_{spj}=\log T^{x}_{spWj}-\log T^{x}_{spCj},
+ \qquad x\in\{\mathsf{MS},\mathsf{PO}\}.
+\]
+The population estimand is
+$R^x_j=\exp\{\mathbb E_s[\mathbb E_{p\mid s}(D^x_{spj})]\}$,
+and its estimator gives sessions equal weight:
+\[
+ \widehat R^x_j=\exp\!\left\{\frac1S\sum_{s=1}^S
+ \frac1{P_s}\sum_{p=1}^{P_s}D^x_{spj}\right\}.
+\]
+This is a geometric mean of paired ratios of process-level medians; it is neither a ratio of pooled medians nor a median of invocation-level ratios.
+
+Let $\delta_L=0.95$ and $\delta_U=1.05$ be provisional practical-equivalence limits, frozen before confirmatory unblinding. Simultaneous 95\% intervals classify each $R_j$ as faster ($U<\delta_L$), practically equivalent ($L\ge\delta_L$ and $U\le\delta_U$), slower ($L>\delta_U$), or unresolved. MS and PO form distinct interval families and are not pooled.
+
+RQ4 estimates execution-form by size contrasts separately for each $k$. Its null region is the same frozen band on ratio-of-ratios between adjacent preregistered size levels or a kernel-specific log-size slope contrast. K1 depth, K2 record count, and K3 record count are not treated as the same numerical scale. A secondary cross-kernel analysis is permitted only after preregistering a normalised source quantity such as inferred operations, semantic bytes, or decisions; kernel-specific results remain primary.
+
+For RQ5, $j$ ranges only over K1 and K2. Replace $T_{spcj}$ in the same paired/session-weighted construction and define
+\[
+ S^W_j=T^{\mathsf{W,MS}}_j/T^{\mathsf{W,SIMD}}_j,
+ \quad S^C_j=T^{\mathsf{C,MS}}_j/T^{\mathsf{C,SIMD}}_j,
+ \quad I^{\mathsf{SIMD}}_j=S^W_j/S^C_j.
+\]
+Intervals and the frozen band classify each speedup and interaction. For K1 SIMD, however, the raw timed unit is a full two-contract batch: if $B^{X,mathsf{SIMD}}_{mathrm{K1},spbrj}$ is its elapsed time under execution form $X\in\{W,C\}$, then each observation entering the run statistic is
+\[
+ y^{X,\mathsf{SIMD}}_{mathrm{K1},spbrj}=B^{X,\mathsf{SIMD}}_{mathrm{K1},spbrj}/2.
+\]
+The full batch includes packing, the actual call boundary, both computations, unpacking, both statuses, and symmetric consumption of both results. This derived quantity is an \emph{amortised per-contract batch time}, never a single-contract latency; full-batch time and contracts per second are retained as secondary quantities. Disassembly must confirm the intended vector transformation, and performance and numerical-order outcomes are reported separately.
+
+\subsection{Three non-pooled build matrices}
+
+The exact stable AOT runtime/backend, validator, Clang release, target triple/CPU/features, linker, standard library, and feature sets are frozen before data collection. A toolchain change defines a new experiment.
+
+\paragraph{Matched scalar (MS).}
+Both paths use comparable O3/interprocedural policies, strict source numerics, and disabled loop/SLP auto-vectorisation. The native formulation avoids undefined signed overflow and implements the source checks. Disassembly must show no kernel vector instruction. This comparison isolates scalar code-generation, sandbox, and call-boundary effects.
+
+\paragraph{Production-optimised (PO).}
+Both paths use their normal production O3/LTO and target-feature policies, including legal auto-vectorisation and architecture features, recorded verbatim. Fast-math, unsafe reassociation, and semantic check removal remain disabled because they would change the contract. Any safe vectorisation is an observed code-generation outcome. This comparison is reported separately from MS and is the production-relevant native baseline requested by RQ3.
+
+\paragraph{Explicit SIMD.}
+Eligible K1 and K2 BIR patterns lower to an explicit Wasm SIMD profile and to a matched native explicit-vector formulation with fixed lanes, masks, remainder path, and reduction order. Auto-vectorisation is disabled around those explicit kernels so the intended transformation is identifiable. A variant-specific oracle is used where reduction order differs from scalar. K3 has no explicit-SIMD configuration: masked or predicated admission is outside RQ5, while incidental K3 auto-vectorisation remains an observed PO outcome. Explicit-SIMD results are RQ5 only and are not merged with PO.
+
+AOT compilation precedes timed processes. Compile, validation, load/instantiation, first invocation, and steady-state invocation are recorded separately. All configurations use identical input bytes and a semantically equivalent contract boundary.
+
+\subsection{Kernels and bounded workloads}
+\label{sec:kernels}
+
+The labels compute-heavy, memory-sensitive, and branch-sensitive motivate kernel selection; they are not confirmatory factor levels and do not support claims about entire workload classes.
+
+\paragraph{K1: bounded European binomial valuation.}
+Let runtime depth $n\le D$ with $D\le N_{\max}-1$. For terminal index $j$, define a source-expressible underlying value without \texttt{pow}:
+\[
+ P_{n,j}=
+ \mathbf{fold}_{D}(j;i,s;S_0;s\,u)\cdot
+ \mathbf{fold}_{D}(n-j;i,s;1;s\,d).
+\]
+The terminal row and backward rows are
+\begin{align*}
+A_0&=\mathbf{build}_{D+1}
+ (n+1;j.\;\mathbf{let}\;p=P_{n,j}\;\mathbf{in}\;
+ \mathbf{if}\;p>K\;\mathbf{then}\;p-K\;\mathbf{else}\;0),\\
+A_{k+1}&=\mathbf{build}_{D+1}
+ (n-k;j.\;\beta(qA_k[j+1]+(1-q)A_k[j])),\quad0\le k<n,
+\end{align*}
+and the value is $A_n[0]$. The second equation is the body of $\mathbf{fold}_D(n;k,A;A_0;\cdots)$. At step $k$, $\mathsf{len}(A_k)=n+1-k$; the builder count is $n-k\le D+1$; and $j<n-k$ implies both $j<n+1-k$ and $j+1<n+1-k$. Hence every displayed index is statically safe.
+
+Let $R_D=\mathsf{region}(\Fsixtyfour,D+1)$. Exactly $n+1$ row builders allocate, so cumulative reservation is $(n+1)R_D$. The liveness certificate proves $A_k$ is not reachable from $A_{k+1}$; peak row scratch is $R_D$ for $n=0$ and $2R_D$ for $n>0$. No in-place source update is used. Total logical element writes are
+\[
+ (n+1)+\sum_{r=1}^{n}r=\frac{(n+1)(n+2)}2,
+\]
+plus one $H$-byte header per row. Put $B_n=n(n+1)/2$ for backward nodes, $W_n=(n+1)(n+2)/2$ for initialised elements, and
+\[
+ L_n=(n+1)(n+2)+W_n+2(n+1)
+\]
+for source loop-test events (terminal power folds, all row builders, and the outer fold). There are $2B_n+1$ successful index reads. A conservative primitive count is
+\[
+ P_n=n(n+1)+3(n+1)+5B_n+(B_n+2n+2),
+\]
+where the final parenthesis counts one $j+1$ per backward node, $n-j$ for every terminal node, $n-k$ for every backward row, and the initial $n+1$. The payoff subtraction is charged for every terminal node because the static branch join takes its larger primitive count. Excluding the host ABI boundary, an audited component upper bound derived from \cref{tab:construct-costs} is
+\begin{align*}
+ a&=n+1,&h&=(n+1)R_D,&r_b&=12(2B_n+1),\\
+ w_b&=8W_n+H(n+1),&q&=L_n+(n+1)+(2B_n+1),&d&=1,\\
+ p&\leq\begin{cases}R_D,&n=0,\\2R_D,&n>0,\end{cases}\\
+ o&\leq P_n+(2B_n+1)+L_n+W_n+3(n+1).
+\end{align*}
+The terms in $o$ are, respectively, $P_n$ primitives, $2B_n+1$ index actions, $n+1$ payoff selections, $L_n$ loop tests, $n+1$ reservations, $W_n$ element writes, and $n+1$ seals. The read formula charges a 4-byte length and 8-byte element for every successful index; writes charge 8 bytes per element and the 8-byte header per row. There is no source allocation other than the rows and no source call beyond the entry, so $d=1$. The expressions are analyser cross-checks, not observations; any disagreement with the normative rules is a G1 counterexample rather than a reason to alter measured traces.
+
+Timed depths are $n\in\{8,16,32,64,128,256,512\}$. Three exact-dyadic parameter strata are frozen: at-the-money $(S_0,K)=(1,1)$, in-the-money $(5/4,1)$, and out-of-the-money $(3/4,1)$; all use
+\[
+ (u,d,q,\beta)=(9/8,7/8,1/2,1),
+ \qquad q=\frac{\beta^{-1}-d}{u-d}=\frac12.
+\]
+Thus the risk-neutral relation is exact for the frozen parameters. The ordinary input $\beta$ and its multiplication remain in the source expression and operation tree even though its frozen timed value is one. Correctness inputs additionally cover $n=0,D$, signed zeros, subnormals, infinities, and NaNs. Timed intermediates must remain finite, and scalar formulations preserve the displayed order.
+
+K1 explicit SIMD is cross-contract batching with Wasm $\mathsf{f64x2}$ width $w=2$ and the same two-lane native vector width. One full batch contains two independent contracts with the same $n$ and stratum. Its timed region includes packing, the actual host/export call, both computations, unpacking, both statuses, and symmetric consumption of both results. RQ5 uses the full-batch time divided by two as the amortised per-contract batch time defined above; full-batch time and contracts per second are secondary. No batched quantity is labelled single-contract latency. An odd final contract uses the scalar remainder path, is reported separately, and is excluded from the full-batch estimator. Ordinary scalar single-contract latency remains the RQ3 reference.
+
+\paragraph{K2: portfolio mark-to-market.}
+Inputs are three equal-length $\Fsixtyfour$ arrays $(q,p,c)$ with common capacity $N$ and $n\le N$; $q_i$ is signed quantity, $p_i>0$ is price, and $c_i$ is a signed per-position adjustment. The kernel is
+\[
+ V=\mathbf{fold}_{N}(n;i,v;0;v+(q_i p_i+c_i)).
+\]
+The scalar order is increasing index with operation tree $v+((q_i p_i)+c_i)$. The sizes are
+\[
+ 16,\ 64,\ 256,\ 1024,\ 4096,\ 16384.
+\]
+Timed values are selected from the exactly representable set
+\[
+ \mathcal D=\{s\,m\,2^e:s\in\{-1,1\},\;
+ m\in\{1,1+2^{-10},1+2^{-20}\},\;-8\le e\le8\},
+\]
+with price signs fixed positive. A dataset is built by cycling through the finite field-specific multisets and ordering elements by the 256-bit value $\mathsf{SHA256}(\mathsf{seed}\Vert\mathsf{field}\Vert i)$; ties use $i$. In the independent stratum, field tags are distinct. In the concordant stratum, $|q|$ and $p$ use the same exponent rank; in the discordant stratum, the $p$ exponent rank is reversed. Signs, mantissas, and $c$ retain independent tags. The canonical byte encoding, seed, hash implementation/version, and resulting array hash are frozen.
+
+The structure-of-arrays layout, 8-byte fields/alignment, and no-prefetch policy are fixed. Correctness cases add empty/maximal arrays, signed zeros, subnormals, infinities, NaNs, and exponent-boundary words; timed values are finite and the stated domain prevents overflow at the maximum $n$. Scalar reference/Wasm/C++ results require bit equality modulo the NaN quotient. Explicit SIMD uses two lane accumulators for indices $i\bmod2$, followed by lane-0-plus-lane-1; Wasm and native SIMD must agree bitwise under that same variant order. Scalar--SIMD numerical differences are reported separately and are never treated as an equivalence tolerance.
+
+\paragraph{K3: order admission and fee aggregation.}
+K3 is selected to expose fixed nested control and controlled branch-outcome/sequence patterns; it is not intended as a masked-vector workload.
+Each input record is
+\[
+ r=(\mathit{active}{:}\Bool,\mathit{buy}{:}\Bool,
+ q{:}\Fsixtyfour,p{:}\Fsixtyfour,
+ \ell{:}\Fsixtyfour,q_{\max}{:}\Fsixtyfour).
+\]
+The fold state is $(c{:}\Isixtyfour,v{:}\Fsixtyfour,f{:}\Fsixtyfour)$, initially $(0,0,0)$. Its body evaluates nested conditionals in this exact order: active; $q>0$; $q\le q_{\max}$; side; and $p\le\ell$ for buy or $p\ge\ell$ for sell. If any admission predicate is false, the state is unchanged. Otherwise it computes $x=q\,p$, then rate
+\[
+ \varrho(x)=\mathbf{if}\ x<t_1\ \mathbf{then}\ r_0\
+ \mathbf{else}\ (\mathbf{if}\ x<t_2\ \mathbf{then}\ r_1\ \mathbf{else}\ r_2),
+\]
+and returns $(c+1,\;v+x,\;f+(x\varrho(x)))$ in the displayed left-to-right floating order. Fixed exact-dyadic parameters are $(t_1,t_2)=(2,8)$ and $(r_0,r_1,r_2)=(2^{-10},2^{-9},2^{-8})$. Sizes match K2; consequently the admitted count cannot overflow $\Isixtyfour$. Timed inputs are ABI valid and finite, so K3 has no internal declared error; correctness suites exercise boundary rejection and special floating words. Scalar outputs require integer bit equality and floating equality modulo NaN.
+
+K3 is evaluated only in MS and PO. There is no explicit-SIMD K3 variant, masked/predicated K3 is outside scope, and any legal vectorisation observed in PO is reported as compiler behaviour rather than an RQ5 treatment.
+
+For target admission proportion $\pi\in\{0.10,0.50,0.90\}$, the admitted count is the nearest integer to $\pi n$ with ties to even. Admitted templates cycle through buy/sell and the three fee tiers using $x\in\{1,4,16\}$ with exact-dyadic $q,p,\ell,q_{\max}$ that satisfy every predicate. Rejected templates are allocated as evenly as possible among inactive, nonpositive quantity, over-cap quantity, and price-test failure; earlier fields are set to pass for a record assigned to a later failure. Hash-ranked exact-dyadic perturbations from $\mathcal D$ are accepted only when they preserve the assigned predicate outcomes and fee tier. The seed, template counts, rejection-site counts, and multiset hash are frozen before ordering.
+
+Outcome count and sequence structure are separate factors. Each frozen multiset is arranged as (i) hash-ranked uniform order, (ii) maximum-transition order alternating admitted/rejected outcomes while either remains, and (iii) clustered order whose run lengths cycle through $(1,2,4,8)$ and whose initial outcome is hash-selected. The same record bytes and marginal fields are used across patterns; only order changes. Realised outcome rate, binary entropy, lag-one transition rate, and run-length summary are recorded. For every static conditional site---active, positive quantity, cap, side, price, tier 1, and tier 2---the trace records evaluations, true outcomes, false outcomes, and skips caused by an earlier decision. Admission rate alone is never called branch predictability.
+
+Correctness-only inputs cover empty/maximal arrays, invalid indices, division errors, integer boundaries, signed zeros, subnormals, infinities, and NaNs. Timed inputs are finite. Synthetic datasets are primary and immutable; licensed real-data sensitivity sets remain separate.
+
+\subsection{Correctness and bound validation}
+
+The reference evaluator follows \cref{app:evaluation} independently of generated target execution. Required suites are complete primitive/rule conformance, negative diagnostics, generated well-typed modules, controlled invalid mutations, metamorphic relations with numeric preconditions, differential reference/BIR/Wasm/C++ evaluation, literal/builder prefix failures, accumulator-retention cases, liveness/frame-reuse cases, and 32-bit boundary calculations.
+
+Every failure retains source, input bytes, seed lineage, configurations, results, traces, and minimized case. For G1, the trace records dynamic
+$D=\langle o,a,h,p,r_b,w_b,q,d\rangle$. Reports compare exact-parametric, symbolic-upper, and capacity-only bounds separately. A violation is $D_j>B_j$; for nonzero $D_j$, tightness is $B_j/D_j$ and relative slack is $(B_j-D_j)/D_j$. Peak $p$ is also checked against instrumented maximum reachability, BIR frame certificates, and configured linear-memory maxima.
+
+\subsection{Machine controls and invocation decomposition}
+
+The primary machine is dedicated during a session. The manifest records CPU model, stepping, microcode, cores, SMT, cache and memory topology, NUMA, firmware, kernel and OS, mitigations, governor, frequency, turbo, temperature, page and locking policy, ASLR, runtime security settings, and counter permissions. The process is pinned to one physical core; its sibling is disabled or enforced idle; code and data are on one NUMA node. Migration, throttling, configuration drift, counter failure, or predeclared competing load invalidates a run independent of its latency value.
+
+Primary per-contract timing includes the actual host-to-export call, required ABI validation/copying, kernel, status/output handling, and symmetric result consumption. Diagnostic measurements decompose: (D0) empty timestamp/harness, (D1) host-to-Wasm boundary with a no-work export, (D2) ABI validation/copying with an identity body, (D3) kernel-body interval using target-supported internal markers or counter regions, (D4) result handling, and (D5) optional in-module repeated execution. D5 may amortise D1/D2, but is labelled diagnostic and never replaces or is pooled with the primary per-invocation result. Lumos similarly motivates separating execution from I/O/serialisation and lifecycle overhead, although its serverless boundary is broader than ours~\cite{marcelino2025lumos}.
+
+\subsection{Replication, timing, and tail eligibility}
+
+The hierarchy is session $\rightarrow$ paired process $\rightarrow$ randomised block $\rightarrow$ run $\rightarrow$ batch $\rightarrow$ invocation. A run is one scheduled condition segment in one process; an invocation is one contract call within a latency stream or throughput batch; a stored sample is one invocation latency or one declared batch-level measurement. These levels are not interchangeable replications.
+
+Before confirmatory data, an untimed-for-claims pilot uses five independent sessions, four fresh pairs per session, K1/K2/K3 at their smallest, middle, and largest sizes, and initially $L_0=4{,}096$ valid ordered observations per run. Pilot observations are permanently tagged and excluded from all confirmatory estimates. For a run of length $L$, let $\widehat\rho_L(\ell)$ be the lag-$\ell$ sample autocorrelation and define
+\[
+ \mathcal B(L)=\left\{b\in\mathbb N:
+ 1\le b\le\left\lfloor\frac{L}{64}\right\rfloor-9
+ \ \land\ 
+ |\widehat\rho_L(\ell)|<0.1\text{ for every }\ell=b,\ldots,b+9
+ \right\}.
+\]
+If $\mathcal B(L_0)$ is nonempty, freeze its minimum as the run's moving-block length; the upper limit guarantees at least 64 nonoverlapping blocks even at lag $b+9$. If it is empty, extend that affected run deterministically to a total of $L_1=16{,}384$ valid observations and apply the same rule from scratch to the complete extended run. The frozen sensitivity lengths are $\max\{1,\lfloor b/2\rfloor\}$ and $2b$. If $\mathcal B(L_1)$ is still empty, or if the base or either sensitivity length cannot form at least 64 nonoverlapping blocks, the affected family is unresolved and must be redesigned before confirmatory unblinding; there is no arbitrary default block length.
+
+The pilot also determines timer overhead and empirical centred residual distributions for session, pair, and within-run components of $D_{spj}$. For candidates $S\in\{10,12,\ldots,30\}$ and $P\in\{4,6,8,10\}$, 10,000 fixed-seed hierarchical simulations resample those components, apply the planned simultaneous interval procedure, and estimate the probability that the largest log-scale interval half-width in each MS/PO family is at most $\log(1.05)$. The smallest $(S,P)$ with estimated probability at least 0.90 is frozen; ties minimise $SP$ and then prefer larger $S$. If no candidate qualifies, the confirmatory family is reduced and preregistered before unblinding or its precision goal is declared infeasible. No pilot variance or chosen sample count is supplied in this paper because no pilot has been run.
+
+The confirmatory minimum remains ten independent sessions on distinct time blocks/days and four fresh paired processes per session. If fewer than eight valid sessions survive, session-level inference is unresolved and the experiment is extended under the original schedule or preregistered again; a three-cluster bootstrap is prohibited.
+
+Within each pair, execution order is randomised and counterbalanced separately for every build family/kernel/size/stratum. Warm-up has a frozen minimum and stability rule, with failure reported. Throughput uses calibrated batches of at least 1 ms. Individual latency uses a calibrated monotonic timer and, where valid, an invariant cycle source. Empty/harness overhead is always reported; any subtraction is symmetric, preregistered, and accompanied by raw estimates. Invocation order is retained for autocorrelation and drift diagnostics.
+
+p50, p95, and p99 require dependence-aware intervals. p99.9 additionally requires at least one million valid invocations per condition, at least 1,000 nominal observations in the upper $0.1\%$, at least 200 tail-containing dependence blocks across at least ten sessions, and a stable finite block-bootstrap interval under preregistered block-length sensitivity. It is omitted if effective support or dependence diagnostics fail. Raw invocation count alone is not sufficient.
+
+\subsection{Metrics and statistical analysis}
+
+Primary metrics are paired process-level median invocation ratios $R^{\mathsf{MS}}_j$ and $R^{\mathsf{PO}}_j$. Co-primary descriptive outputs are median cycles and throughput ratios. Secondary outputs include eligible quantiles, instructions, branches/misses, cache misses, documented memory-controller traffic, code/artefact size, compilation, instantiation/load, first call, source-bound slack, cumulative allocation $h$, peak scratch $p$, BIR frame/stack maxima, and total configured linear memory. Source semantic bytes are never equated with hardware traffic.
+
+Analysis uses the log paired contrasts defined above. With at least ten valid sessions, a fixed-seed hierarchical paired bootstrap resamples sessions with replacement, then pairs within each selected session, then circular moving blocks of the pilot-frozen length within each selected run; it recomputes run medians, process contrasts, equal-session estimators, and every contrast jointly. Use $B=10{,}000$ replicates. For an interval family $J$, let $\hat d_j=\log\widehat R_j$, let $s_j$ be the bootstrap standard deviation, and let
+\[
+ M_b=\max_{j\in J}\left|\frac{\hat d^{*(b)}_j-\hat d_j}{s_j}\right|.
+\]
+With $c_{.95}$ the empirical 0.95 quantile of $M_b$, report simultaneous intervals $\exp(\hat d_j\pm c_{.95}s_j)$. MS, PO, and each SIMD contrast family are separate. If any $s_j=0$, fewer than ten sessions remain, moving-block resampling cannot be formed, or interval endpoints are unstable by more than 10\% across the preregistered half/double block-length sensitivity, classification is unresolved. Session-level paired sign-flip intervals and cluster-robust $t$ intervals are labelled sensitivity analyses only and cannot replace the primary interval.
+
+Holm correction is used only for separately labelled secondary point-null tests within each preregistered family. It is not applied to the simultaneous intervals and does not determine practical-equivalence classification. Thus multiplicity is not counted twice or conflated across procedures.
+
+RQ4 uses one model or contrast family per kernel: execution form, the kernel's own size encoding, and their interaction, with session and pair blocking. Kernel identity may enter a combined model only as a categorical fixed factor with kernel-specific size terms; “compute-heavy/memory-sensitive/branch-sensitive” is never a statistical factor. Model diagnostics and paired nonparametric contrasts are reported; a failed model is not silently replaced. Valid statistical outliers remain in the primary analysis.
+
+\begin{table*}[t]
+\centering
+\caption{Predeclared evidence categories. Empirical outcomes do not discharge a proof obligation.}
+\label{tab:hypothesis-criteria}
+\small
+\begin{tabularx}{\textwidth}{@{}P{0.08\textwidth}P{0.18\textwidth}Y Y@{}}
+\toprule
+Item & Formal status & Empirical outcomes & Decision consequence \\
+\midrule
+G1 & PO~\ref{target:cost-soundness} open & Counterexample detected; no counterexample detected in declared domain; or unresolved coverage & Counterexample reopens rule/table and blocks affected performance. Absence does not discharge the obligation. \\
+G2 & POs~\ref{target:semantics-preservation},~\ref{target:fault-exclusion} open & Mismatch/fault detected; none detected in suite; or unresolved oracle/coverage & Mismatch or target fault blocks artefact. Absence does not discharge either obligation. \\
+RQ3-MS/PO & Empirical only & Per-family faster, equivalent, slower, or unresolved from simultaneous interval and frozen band & Report both matrices separately; no pooled direction. \\
+RQ4 & Empirical within kernel & Interaction below, inside, above, or overlapping the band & Report kernel-specific size contrast; no workload-class generalisation. \\
+RQ5 (K1/K2 only) & Empirical plus PO-SIMD & Wasm/native speedups and interaction classified; transformation present/absent; numerical pass/fail & Performance interpretation requires intended disassembly and variant-oracle correctness; K3 remains MS/PO only. \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\subsection{Generated code, artefacts, and threats}
+
+Timing and counter runs use the same optimised artefact; counters are collected separately without unsupported multiplexing. Preserved disassembly records kernel boundaries, instructions, branches, loads/stores, vector widths, spills, frames, bounds checks, trampolines, and remainder paths. Differences are explanatory candidates unless their contrast was preregistered.
+
+The artefact preserves source/configuration/tool hashes, all three build matrices, ABI/call-boundary variants, randomisation, seeds/input hashes, raw order, invalidity evidence, counters, binaries, disassembly, environment snapshots, and deterministic derived-table lineage. Raw data are append-only.
+
+Internal threats include asymmetric ABI/call work, compiler settings, timer overhead, drift, migration, and eliminated work; matched contracts, decomposition, pairing, controls, and disassembly mitigate them. Construct threats include treating source operations as time, cumulative bytes as peak memory, or an amortised in-module loop as per-contract latency; all are reported separately. External validity is limited to three named kernels, one runtime/compiler/machine, and selected sizes. The design motivations do not license class-wide claims. Conclusion threats include dependent samples, few high-level clusters, multiple families, and weak tail support; the session minimum, simultaneous intervals, block methods, and explicit unresolved outcomes address but do not remove them.

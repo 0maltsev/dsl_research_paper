@@ -1,0 +1,639 @@
+\section{Source Calculus and Static Judgments}
+\label{app:formal}
+
+This appendix is normative for the source language. Surface conveniences outside these lexical categories have no core meaning.
+
+\subsection{Lexical and abstract syntax}
+
+Identifiers match \texttt{[A-Za-z\_][A-Za-z0-9\_]*} and exclude displayed keywords. A Boolean literal is \texttt{true} or \texttt{false}; an integer or binary64 word literal is respectively \texttt{0x} followed by exactly 8 or 16 hexadecimal digits and carries its type annotation. A capacity is an unsigned decimal numeral denoting a mathematical $N\leq2^{31}-1$. Whitespace separates tokens; the core has no comments or decimal floating literals. A front end may erase comments before core parsing, but that erasure is outside this grammar.
+
+Let $x,f$ range over variable and function identifiers, $p$ over the finite primitive set below, $j,k,m,N\in\mathbb N$, and $z_w\in\{0,1\}^w$. The abstract syntax is
+\begin{align*}
+b&::=\Bool\mid\Ithirtytwo\mid\Isixtyfour\mid\Fsixtyfour,\\
+\tau&::=b\mid\tau_1\times\cdots\times\tau_k\mid\arr\langle\tau,N\rangle,\\
+c&::=\mathsf{true}\mid\mathsf{false}\mid
+  \mathsf{i32bits}(z_{32})\mid\mathsf{i64bits}(z_{64})\mid
+  \mathsf{f64bits}(z_{64}),\\
+e&::=x\mid c\mid p(e_1,\ldots,e_k)
+ \mid\mathbf{let}\ x=e\ \mathbf{in}\ e
+ \mid\mathbf{if}\ e\ \mathbf{then}\ e\ \mathbf{else}\ e\\
+ &\quad\mid(e_1,\ldots,e_k)\mid\pi_j(e)
+ \mid[e_0,\ldots,e_{m-1}]_N\mid\mathsf{len}(e)\mid e[e]
+ \mid f(e_1,\ldots,e_k)\\
+ &\quad\mid\mathbf{fold}_N(e;i,x;e;e)
+ \mid\mathbf{build}_N(e;i.e),\\
+D&::=f(x_1{:}\tau_1,\ldots,x_k{:}\tau_k):\tau=e,\qquad
+M::=D_1\cdots D_m\;\mathsf{export}\ f.
+\end{align*}
+Names bound by a declaration, let, fold, or builder are pairwise fresh up to alpha-renaming. A module is closed when every call names a declaration and the export names one declaration. Declaration $D_i$ may call only $D_j$ with $j<i$.
+
+\subsection{Values, stores, results, and observations}
+
+Scalar values are words with their declared interpretation; product values are finite tuples; array values are unobservable object identifiers:
+\[
+v::=\mathsf{bool}(z_1)\mid\mathsf{i32}(z_{32})\mid
+\mathsf{i64}(z_{64})\mid\mathsf{f64}(z_{64})
+\mid(v_1,\ldots,v_k)\mid\alpha.
+\]
+An environment $\rho$ is a finite variable-to-value map. A finite store maps identifiers either to a sealed object or an administrative literal/builder construction prefix:
+\begin{align*}
+\sigma(\alpha)&=\mathsf{seal}(\tau,N,\ell,\omega,v_0,\ldots,v_{\ell-1}),
+ &&0\leq\ell\leq N,\\
+\sigma(\alpha)&=\mathsf{pref}(\tau,N,n,j,\omega,v_0,\ldots,v_{j-1}),
+ &&0\leq j\leq n\leq N,
+\end{align*}
+where $\omega\in\{\mathsf{abi},\mathsf{local}\}$. Only the literal or builder construction auxiliary can name a prefix object; ordinary source expressions can read only sealed objects. Results are $r::=\ok(v)\mid\err(\epsilon)$ with internal $\epsilon\in\{\mathsf{Bounds},\mathsf{DivZero},\mathsf{DivOverflow}\}$; $\mathsf{InvalidABI}$ is a boundary result before source evaluation.
+
+For roots $V$, $\mathsf{Reach}_\sigma(V)$ is the least identifier set closed under identifiers in values and object elements. Stores $\sigma_1\equiv_V\sigma_2$ when a bijection between their reachable identifiers preserves type, capacity, length/prefix, origin, scalar words, tuple position, and identifier edges. For errors, returned roots are $K$; for success, they are $K\cup\{v\}$. This defines the fresh-object and garbage quotient used by \cref{target:determinism}.
+
+\subsection{Primitive function}
+\label{app:primitives}
+
+Let $\mathsf{sgn}_w$ interpret two's-complement, $\mathsf{word}_w$ reduce modulo $2^w$, and $\mathsf{can}$ be the NaN canonicalisation of \cref{sec:problem}. The following table is the entire primitive signature/function map $\delta_p$; no implicit conversion exists.
+
+\begin{table*}[p]
+\centering
+\caption{Scalar primitive signatures and functional source semantics. The metavariable $w$ ranges over 32 and 64. Floating arithmetic first applies the fixed scalar Wasm operation and then $\mathsf{can}$.}
+\label{tab:primitive-complete}
+\small
+\begin{tabularx}{\textwidth}{@{}P{0.22\textwidth}P{0.22\textwidth}Y@{}}
+\toprule
+Primitive & Signature & $\delta_p$ \\
+\midrule
+$\mathsf{bool.not}$; $\mathsf{bool.and/or}$ & $\Bool\to\Bool$; $\Bool^2\to\Bool$ & Boolean negation; strict conjunction/disjunction. \\
+$\mathsf{eq/ne}$ on Boolean & $\Bool^2\to\Bool$ & Boolean equality/inequality. \\
+$\mathsf{neg}_w$; $\mathsf{add/sub/mul}_w$ & $\mathsf{i}w\to\mathsf{i}w$; $\mathsf{i}w^2\to\mathsf{i}w$ & Mathematical operation followed by $\mathsf{word}_w$. \\
+$\mathsf{divs}_w$ & $\mathsf{i}w^2\to\mathsf{i}w$ & $\mathsf{DivZero}$ for divisor zero; $\mathsf{DivOverflow}$ for $-2^{w-1}/-1$; otherwise quotient toward zero. \\
+$\mathsf{rems}_w$ & $\mathsf{i}w^2\to\mathsf{i}w$ & The same two error conditions; otherwise the corresponding signed remainder. \\
+$\mathsf{eq/ne}_w$ & $\mathsf{i}w^2\to\Bool$ & Word equality/inequality. \\
+$\mathsf{lt/le/gt/ge\_s}_w$ & $\mathsf{i}w^2\to\Bool$ & Ordered comparison of $\mathsf{sgn}_w$ values. \\
+$\mathsf{fneg/fabs}$ & $\Fsixtyfour\to\Fsixtyfour$ & Wasm sign operation followed by $\mathsf{can}$. \\
+$\mathsf{fadd/fsub/fmul/fdiv}$ & $\Fsixtyfour^2\to\Fsixtyfour$ & Scalar Wasm binary64 result followed by $\mathsf{can}$; no contraction or reassociation. \\
+$\mathsf{feq/fne/flt/fle/fgt/fge}$ & $\Fsixtyfour^2\to\Bool$ & Wasm comparison, including NaN and signed-zero behavior. \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+Integer--floating conversion, shifts, general bitwise operations, square root, min/max, fused operations, transcendentals, and host-library calls are absent. Source maximum is comparison plus conditional.
+
+\subsection{Count expressions, certificates, and refinement rules}
+\label{app:count}
+
+Size terms $t$, upper terms $u$, constraints $\phi$, environments $\eta$, and satisfaction are those of \cref{sec:language}. Certificate derivations are generated only by
+\[
+\frac{\phi\in\Delta}{\Delta\vdash_{\mathsf{cert}}\phi}\;\textsc{Assume}\quad
+\frac{}{\Delta\vdash_{\mathsf{cert}}u\leq u}\;\textsc{Refl}\quad
+\frac{\Delta\vdash u_1\leq u_2\quad\Delta\vdash u_2\leq u_3}
+ {\Delta\vdash u_1\leq u_3}\;\textsc{Trans}
+\]
+and the rules below (all omitted turnstiles are $\vdash_{\mathsf{cert}}$):
+\begin{gather*}
+\frac{a\leq b\quad c\leq d}{a+c\leq b+d}\;\textsc{Add}
+\qquad
+\frac{a\leq b}{ka\leq kb}\;\textsc{Scale}\ (k\in\mathbb N),\\
+\frac{}{a\leq\max(a,b)}\;\textsc{MaxL}
+\qquad
+\frac{}{b\leq\max(a,b)}\;\textsc{MaxR}
+\qquad
+\frac{a\leq c\quad b\leq c}{\max(a,b)\leq c}\;\textsc{MaxU}.
+\end{gather*}
+Equality is checked as two inequalities; a substitution node replaces equals in a previously checked formula. A closed arithmetic leaf is accepted exactly when direct natural-number evaluation makes it true. Every node contains its premises, so certificate checking is a terminating recursion over a finite tree.
+
+\begin{lemma}[Certificate soundness]
+If $\Delta\vdash_{\mathsf{cert}}\phi$ and $\eta\models\Delta$, then $\eta\models\phi$.
+\end{lemma}
+\begin{proof}
+Induction on the finite certificate. Assumption and closed evaluation follow by definition; reflexivity, transitivity, addition, nonnegative scaling, substitution, and the three maximum rules preserve the usual order on $\mathbb N$.
+\end{proof}
+
+Write $\mathsf{NW}_{+}(\nu_1,\nu_2,\nu)$ for
+$\nu=\nu_1+\nu_2\land0\leq\nu\leq2^{31}-1$, and
+$\mathsf{NW}_{-}$ for $\nu=\nu_1-\nu_2\land0\leq\nu_2\leq\nu_1\leq2^{31}-1$.
+The count judgment $e\Rightarrow(\lambda,u;\nu)$ has exactly these constructors:
+
+\begin{table*}[p]
+\centering
+\caption{Accepted count-refinement fragment. Every displayed entailment is a checked certificate.}
+\label{tab:count-rules}
+\small
+\begin{tabularx}{\textwidth}{@{}P{0.13\textwidth}Y Y@{}}
+\toprule
+Rule & Premises & Result \\
+\midrule
+C-Const & literal signed value $n\in[0,2^{31}-1]$ & $(n,n;\nu)$ with $\nu=n$ \\
+C-ABI & ABI length symbol $n_x$, declaration capacity $N$ & $(n_x,N;n_x)$ and $0\leq n_x\leq N$ \\
+C-Idx & body index $i$ under $0\leq i<\nu_n\leq u_n$ & $(i,u_n;i)$ \\
+C-Len-E & $e$ has $\mathsf{array}(s,u,N;\bar\kappa)$ & $(s,u;\nu)$ with $\nu=s$ \\
+C-Len-U & $e$ has $\mathsf{array}(\star,u,N;\bar\kappa)$ & $(\star,u;\nu)$ with $0\leq\nu\leq u$ \\
+C-If-E & guard Boolean; both branches $(s,u_t;\nu_t)$ and $(s,u_f;\nu_f)$ & $(s,\max(u_t,u_f);\nu)$ with $\nu=s$ \\
+C-If-U & branch exact terms differ or either is $\star$ & $(\star,\max(u_t,u_f);\nu)$ with $0\leq\nu\leq\max(u_t,u_f)$ \\
+C-Add & operands $(\lambda_i,u_i;\nu_i)$; certificate $\mathsf{NW}_{+}$ & $(\lambda_1+\lambda_2,u_1+u_2;\nu)$ if both exact, else $(\star,u_1+u_2;\nu)$ \\
+C-Sub & operands $(\lambda_i,u_i;\nu_i)$; certificate $\mathsf{NW}_{-}$ & $(\lambda_1-\lambda_2,u_1;\nu)$ if both exact, else $(\star,u_1;\nu)$ \\
+C-Call & earlier summary $Q_f$; simultaneous actual substitution is certified & instantiated $(\lambda,u;\nu)$, or $\star$ when an exact actual is absent \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+No other expression derives a count refinement. In particular, modular overflow, multiplication of two runtime sizes, division, floating conversion, and an unproved call summary cause rejection.
+
+\subsection{Typing and size judgments}
+\label{app:typing-size}
+
+The typing judgment uses the primitive table and the following exhaustive constructors.
+\begin{table*}[p]
+\centering
+\caption{Typing rules for every source expression form.}
+\label{tab:typing-rules}
+\small
+\begin{tabularx}{\textwidth}{@{}P{0.12\textwidth}Y Y@{}}
+\toprule
+Rule & Premises & Conclusion \\
+\midrule
+T-Var/T-Const & $\Gamma(x)=\tau$; literal has declared kind & $x:\tau$; $c:\mathsf{type}(c)$ \\
+T-Prim & $\mathsf{sig}(p)=\vec\tau\to\tau$, ordered operands have $\vec\tau$ & $p(\vec e):\tau$ \\
+T-Let & $e_1:\tau_1$; under $x{:}\tau_1$, $e_2:\tau_2$ & $\mathbf{let}\ x=e_1\ \mathbf{in}\ e_2:\tau_2$ \\
+T-If & guard $:\Bool$; both branches $:\tau$ & conditional $:\tau$ \\
+T-Prod/Proj & $e_i:\tau_i$; product type and $1\leq j\leq k$ & tuple $:\prod_i\tau_i$; projection $:\tau_j$ \\
+T-Array & $m\leq N$ and every $e_i:\tau$ & literal $:\arr\langle\tau,N\rangle$ \\
+T-Len/T-Index & array $:\arr\langle\tau,N\rangle$; index $:\Ithirtytwo$ & length $:\Ithirtytwo$; index result $:\tau$ \\
+T-Fold & admissible count for $N$; initial/body $:\tau_x$ under $i{:}\mathsf{idx}(N),x{:}\tau_x$ & fold $:\tau_x$ \\
+T-Build & admissible count for $N$; body $:\tau$ under $i{:}\mathsf{idx}(N)$ & builder $:\arr\langle\tau,N\rangle$ \\
+T-Call & earlier $f:\vec\tau\to\tau$; ordered actual types agree & $f(\vec e):\tau$ \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+Shapes are $\mathsf{scalar}$, products of shapes, or
+$\mathsf{array}(\lambda,u,N;\bar\kappa)$ satisfying the certified constraints of \cref{sec:size-analysis}. The size judgment has the following exhaustive equations; $J$ is recursive join and $K_b$ is the body shape transformer checked under its index/accumulator binders.
+
+\begin{table*}[p]
+\centering
+\caption{Result-size equations. “Scalar/count” means scalar shape plus the separate refinement in \cref{tab:count-rules}.}
+\label{tab:size-rules}
+\small
+\begin{tabularx}{\textwidth}{@{}P{0.15\textwidth}Y Y@{}}
+\toprule
+Form & Premise or substitution & Result \\
+\midrule
+scalar/variable & scalar literal/primitive; $\Gamma_{sz}(x)=\kappa$ & $\mathsf{scalar}$; $\kappa$ \\
+product/proj. & component shapes $\kappa_i$; valid field $j$ & $\mathsf{prod}(\vec\kappa)$; $\kappa_j$ \\
+literal & $m\leq N$, element shapes $\kappa_i$ & $\mathsf{array}(m,m,N;\bigsqcup_{i<m}\kappa_i)$ \\
+builder & count $(\lambda,u;\nu)$, body $\kappa_b(i)$ & $\mathsf{array}(\lambda,u,N;\bigsqcup_{i<u}\kappa_b(i))$ \\
+conditional & branch shapes $\kappa_t,\kappa_f$ & $J(\kappa_t,\kappa_f)$; exact length retained iff equal \\
+let & analyse body under $x\mapsto\kappa_1$ & capture-avoiding body substitution \\
+fold & $\kappa_0$, $\kappa_{i+1}=K_b(i,\kappa_i)$ & $\kappa_s$ for exact $s$; otherwise $\bigsqcup_{0\leq j\leq u}\kappa_j$ \\
+length/index & array $\mathsf{array}(\lambda,u,N;\bar\kappa)$ & scalar/count $(\lambda,u)$; $\bar\kappa$ \\
+call & earlier transformer $K_f$ & simultaneous actual substitution, losing exactness to $\star$ as needed \\
+capacity fallback & type $\arr\langle\tau,N\rangle$ & $\mathsf{array}(\star,N,N;\mathsf{capshape}(\tau))$ \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+A module check traverses declarations in order and stores only derivations of type, count/size, resource, representation, and memory admissibility. A missing derivation rejects the module; it is not a dynamic source assertion.
+
+\subsection{Evaluation, errors, and auxiliary relations}
+\label{app:evaluation}
+
+The rooted judgment is the one in \cref{sec:operational}. Put
+$F_\rho(\vec e)=\mathsf{rv}_\rho(\mathsf{FV}(\vec e))$ and
+$\mathsf{gc}_K(\ok(v),\sigma)=\sigma\restriction(K\cup\{v\})$,
+$\mathsf{gc}_K(\err(\epsilon),\sigma)=\sigma\restriction K$.
+Ordered sequence evaluation carries every primary parameter:
+\begin{gather*}
+\frac{}
+ {\Sigma;K\vdash\langle\langle\rangle,\rho,\sigma\rangle
+  \Downarrow_{\mathsf{seq}}
+  \langle\ok(\langle\rangle),\sigma\restriction K\rangle\mid\mathbf 0_1}
+\tag{Seq0}
+\\[1ex]
+\frac{\begin{array}{c}
+ \Sigma;K\cup F_\rho(\vec e)\vdash
+ \langle e_1,\rho,\sigma\rangle\Downarrow
+ \langle\ok(v_1),\sigma_1\rangle\mid C_1\\
+ \Sigma;K\cup\{v_1\}\vdash
+ \langle\vec e,\rho,\sigma_1\rangle\Downarrow_{\mathsf{seq}}
+ \langle\ok(\vec v),\sigma_2\rangle\mid C_2
+\end{array}}
+ {\Sigma;K\vdash\langle e_1{::}\vec e,\rho,\sigma\rangle
+  \Downarrow_{\mathsf{seq}}
+  \langle\ok(v_1{::}\vec v),
+  \sigma_2\restriction(K\cup\{v_1\}\cup\{\vec v\})\rangle
+  \mid C_1\seqc C_2}
+\tag{SeqS}
+\\[1ex]
+\frac{\Sigma;K\cup F_\rho(\vec e)\vdash
+ \langle e_1,\rho,\sigma\rangle\Downarrow
+ \langle\err(\epsilon),\sigma_1\rangle\mid C_1}
+ {\Sigma;K\vdash\langle e_1{::}\vec e,\rho,\sigma\rangle
+  \Downarrow_{\mathsf{seq}}
+  \langle\err(\epsilon),\sigma_1\restriction K\rangle\mid C_1}
+\tag{SeqErr1}
+\\[1ex]
+\frac{\begin{array}{c}
+ \Sigma;K\cup F_\rho(\vec e)\vdash
+ \langle e_1,\rho,\sigma\rangle\Downarrow
+ \langle\ok(v_1),\sigma_1\rangle\mid C_1\\
+ \Sigma;K\cup\{v_1\}\vdash
+ \langle\vec e,\rho,\sigma_1\rangle\Downarrow_{\mathsf{seq}}
+ \langle\err(\epsilon),\sigma_2\rangle\mid C_2
+\end{array}}
+ {\Sigma;K\vdash\langle e_1{::}\vec e,\rho,\sigma\rangle
+  \Downarrow_{\mathsf{seq}}
+  \langle\err(\epsilon),\sigma_2\restriction K\rangle
+  \mid C_1\seqc C_2}
+\tag{SeqErrS}.
+\end{gather*}
+At the premise for child $e_j$, recursive $K$ contains every earlier operand and $F_\rho$ contains the values needed by the unexecuted suffix. Here $\{\vec v\}$ denotes the collection of values in the vector. No error constructor evaluates a later child. Peak $p$ is derived from the entire enclosing trace under its original $K$, as fixed below; it is not recovered merely by taking the maximum of premise scalar peaks after earlier operands have been moved into a premise's continuation roots.
+
+The terminal expression constructors are normative. Variables and constants are
+\begin{gather*}
+\frac{\rho(x)=v}
+ {\Sigma;K\vdash\langle x,\rho,\sigma\rangle\Downarrow
+  \langle\ok(v),\sigma\restriction(K\cup\{v\})\rangle\mid\mathbf0_1}
+\tag{E-Var}
+\\[1ex]
+\frac{v=\mathsf{bits}(c)}
+ {\Sigma;K\vdash\langle c,\rho,\sigma\rangle\Downarrow
+  \langle\ok(v),\sigma\restriction K\rangle\mid\mathbf0_1}.
+\tag{E-Const}
+\end{gather*}
+For a primitive, ordered operand evaluation is followed by exactly one primitive action:
+\begin{gather*}
+\frac{\Sigma;K\vdash\langle\vec e,\rho,\sigma\rangle
+ \Downarrow_{\mathsf{seq}}\langle\ok(\vec v),\sigma_1\rangle\mid C_s
+ \quad\delta_p(\vec v)=\ok(v)}
+ {\Sigma;K\vdash\langle p(\vec e),\rho,\sigma\rangle\Downarrow
+  \langle\ok(v),\mathsf{gc}_K(\ok(v),\sigma_1)\rangle
+  \mid C_s\seqc\chi_p}
+\tag{E-Prim}
+\\[1ex]
+\frac{\Sigma;K\vdash\langle\vec e,\rho,\sigma\rangle
+ \Downarrow_{\mathsf{seq}}\langle\ok(\vec v),\sigma_1\rangle\mid C_s
+ \quad\delta_p(\vec v)=\err(\epsilon)}
+ {\Sigma;K\vdash\langle p(\vec e),\rho,\sigma\rangle\Downarrow
+  \langle\err(\epsilon),\mathsf{gc}_K(\err(\epsilon),\sigma_1)\rangle
+  \mid C_s\seqc\chi_p}.
+\tag{E-PrimErr}
+\end{gather*}
+
+All forms with a displayed ordered child vector use the following constructor, instantiated with the rule names E-PrimArgErr, E-ProdArgErr, E-IndexArgErr, E-FoldArgErr, and E-CallArgErr as applicable:
+\[
+\frac{\Sigma;K\vdash\langle\mathsf{children}(F),\rho,\sigma\rangle
+ \Downarrow_{\mathsf{seq}}\langle\err(\epsilon),\sigma_1\rangle\mid C_s}
+ {\Sigma;K\vdash\langle F,\rho,\sigma\rangle\Downarrow
+  \langle\err(\epsilon),\sigma_1\restriction K\rangle\mid C_s}.
+\tag{E-StrictErr$_F$}
+\]
+
+Let and conditional rules declare future environment roots before their first premise. Put
+$K_2=K\cup\mathsf{rv}_\rho(\mathsf{FV}(e_2)\setminus\{x\})$ and
+$K_{tf}=K\cup\mathsf{rv}_\rho(\mathsf{FV}(e_t)\cup\mathsf{FV}(e_f))$. Then
+\begin{gather*}
+\frac{\Sigma;K_2\vdash\langle e_1,\rho,\sigma\rangle\Downarrow
+ \langle\ok(v_1),\sigma_1\rangle\mid C_1\quad
+ \Sigma;K\vdash\langle e_2,\rho[x\mapsto v_1],\sigma_1\rangle\Downarrow
+ \langle r,\sigma_2\rangle\mid C_2}
+ {\Sigma;K\vdash\langle\mathbf{let}\ x=e_1\ \mathbf{in}\ e_2,\rho,\sigma\rangle
+ \Downarrow\langle r,\mathsf{gc}_K(r,\sigma_2)\rangle\mid C_1\seqc C_2}
+\tag{E-Let}
+\\[1ex]
+\frac{\Sigma;K_2\vdash\langle e_1,\rho,\sigma\rangle\Downarrow
+ \langle\err(\epsilon),\sigma_1\rangle\mid C_1}
+ {\Sigma;K\vdash\langle\mathbf{let}\ x=e_1\ \mathbf{in}\ e_2,\rho,\sigma\rangle
+ \Downarrow\langle\err(\epsilon),\sigma_1\restriction K\rangle\mid C_1}
+\tag{E-LetErr}
+\\[1ex]
+\frac{\Sigma;K_{tf}\vdash\langle e_c,\rho,\sigma\rangle\Downarrow
+ \langle\ok(b),\sigma_1\rangle\mid C_c\quad
+ b=\mathsf{true}\quad
+ \Sigma;K\vdash\langle e_t,\rho,\sigma_1\rangle\Downarrow
+ \langle r,\sigma_2\rangle\mid C_t}
+ {\Sigma;K\vdash\langle\mathbf{if}\ e_c\ \mathbf{then}\ e_t\ \mathbf{else}\ e_f,
+ \rho,\sigma\rangle\Downarrow
+ \langle r,\mathsf{gc}_K(r,\sigma_2)\rangle
+ \mid C_c\seqc\chi_{\mathsf{decision}}\seqc C_t}
+\tag{E-IfT}
+\end{gather*}
+Rule E-IfF is identical with $b=\mathsf{false}$ and premise $e_f$; E-IfErr returns a guard error restricted to $K$ and adds no decision action.
+Explicitly, these two constructors are
+\begin{gather*}
+\frac{\Sigma;K_{tf}\vdash\langle e_c,\rho,\sigma\rangle\Downarrow
+ \langle\ok(\mathsf{false}),\sigma_1\rangle\mid C_c\quad
+ \Sigma;K\vdash\langle e_f,\rho,\sigma_1\rangle\Downarrow
+ \langle r,\sigma_2\rangle\mid C_f}
+ {\Sigma;K\vdash\langle\mathbf{if}\ e_c\ \mathbf{then}\ e_t\ \mathbf{else}\ e_f,
+ \rho,\sigma\rangle\Downarrow
+ \langle r,\mathsf{gc}_K(r,\sigma_2)\rangle
+ \mid C_c\seqc\chi_{\mathsf{decision}}\seqc C_f}
+\tag{E-IfF}
+\\[1ex]
+\frac{\Sigma;K_{tf}\vdash\langle e_c,\rho,\sigma\rangle\Downarrow
+ \langle\err(\epsilon),\sigma_1\rangle\mid C_c}
+ {\Sigma;K\vdash\langle\mathbf{if}\ e_c\ \mathbf{then}\ e_t\ \mathbf{else}\ e_f,
+ \rho,\sigma\rangle\Downarrow
+ \langle\err(\epsilon),\sigma_1\restriction K\rangle\mid C_c}.
+\tag{E-IfErr}
+\end{gather*}
+
+Products, projection, length, and indexing are fixed by
+\begin{gather*}
+\frac{\Sigma;K\vdash\langle\vec e,\rho,\sigma\rangle\Downarrow_{\mathsf{seq}}
+ \langle\ok(\vec v),\sigma_1\rangle\mid C_s}
+ {\Sigma;K\vdash\langle(\vec e),\rho,\sigma\rangle\Downarrow
+  \langle\ok((\vec v)),\mathsf{gc}_K(\ok((\vec v)),\sigma_1)\rangle
+  \mid C_s\seqc\chi_{\mathsf{prod}}}
+\tag{E-Prod}
+\\[1ex]
+\frac{\Sigma;K\vdash\langle e,\rho,\sigma\rangle\Downarrow
+ \langle\ok((v_1,\ldots,v_k)),\sigma_1\rangle\mid C
+ \quad1\leq j\leq k}
+ {\Sigma;K\vdash\langle\pi_j(e),\rho,\sigma\rangle\Downarrow
+  \langle\ok(v_j),\mathsf{gc}_K(\ok(v_j),\sigma_1)\rangle
+  \mid C\seqc\chi_{\mathsf{proj}}}
+\tag{E-Proj}
+\\[1ex]
+\frac{\Sigma;K\vdash\langle e,\rho,\sigma\rangle\Downarrow
+ \langle\ok(\alpha),\sigma_1\rangle\mid C\quad
+ \sigma_1(\alpha)=\mathsf{seal}(\tau,N,\ell,\omega,\vec v)}
+ {\Sigma;K\vdash\langle\mathsf{len}(e),\rho,\sigma\rangle\Downarrow
+  \langle\ok(\mathsf{i32}(\ell)),\sigma_1\restriction K\rangle
+  \mid C\seqc\chi_{\mathsf{len}}}
+\tag{E-Len}
+\\[1ex]
+\frac{\Sigma;K\vdash\langle e_a,e_i,\rho,\sigma\rangle\Downarrow_{\mathsf{seq}}
+ \langle\ok(\alpha,j),\sigma_1\rangle\mid C_s\quad
+ \sigma_1(\alpha)=\mathsf{seal}(\tau,N,\ell,\omega,\vec v)\quad0\leq j<\ell}
+ {\Sigma;K\vdash\langle e_a[e_i],\rho,\sigma\rangle\Downarrow
+  \langle\ok(v_j),\mathsf{gc}_K(\ok(v_j),\sigma_1)\rangle
+  \mid C_s\seqc\chi_{\mathsf{indexOk},\tau}}
+\tag{E-Index}
+\\[1ex]
+\frac{\Sigma;K\vdash\langle e_a,e_i,\rho,\sigma\rangle\Downarrow_{\mathsf{seq}}
+ \langle\ok(\alpha,j),\sigma_1\rangle\mid C_s\quad
+ \sigma_1(\alpha)=\mathsf{seal}(\tau,N,\ell,\omega,\vec v)\quad(j<0\lor j\geq\ell)}
+ {\Sigma;K\vdash\langle e_a[e_i],\rho,\sigma\rangle\Downarrow
+  \langle\err(\mathsf{Bounds}),\sigma_1\restriction K\rangle
+  \mid C_s\seqc\chi_{\mathsf{indexErr}}}.
+\tag{E-IndexErr}
+\end{gather*}
+Child errors for projection and length use the corresponding direct one-premise propagation instance of E-StrictErr. The table below is an index to these normative constructors and to the literal/fold/builder/call constructors that follow; it is not a substitute for them.
+
+\begin{table*}[p]
+\centering
+\caption{Index of expression-specific normative evaluation constructors.}
+\label{tab:evaluation-rules}
+\small
+\begin{tabularx}{\textwidth}{@{}P{0.13\textwidth}Y Y@{}}
+\toprule
+Form & Evaluated premises & Unique terminal result/action \\
+\midrule
+$x,c$ & none & $\ok(\rho(x))$ or $\ok(\mathsf{bits}(c))$ \\
+$p(\vec e)$ & $\mathsf{evalSeq}(\vec e)$ & $\delta_p(\vec v)$, either value or declared arithmetic error \\
+let & $e_1$, then $e_2$ under $x\mapsto v_1$ & body result; $v_1$ retained while required \\
+if & guard, then exactly the branch named by its Boolean & selected branch result \\
+product/proj. & all fields; one product operand & tuple; field $j$ \\
+array literal & one fresh prefix, then the distinct fields in order & literal-prefix auxiliary; seal at prefix $m$ and return $\alpha$ \\
+length & one sealed array $\alpha$ & nonnegative $\Ithirtytwo$ word for $\ell$ \\
+index & sealed $\alpha$, then signed index $j$ & $\ok(v_j)$ if $0\leq j<\ell$; otherwise $\err(\mathsf{Bounds})$ \\
+fold & count, then initial accumulator & auxiliary $\Downarrow_{fold}$ at $(k,n,v)=(0,n,v_0)$ \\
+builder & count, then fresh prefix $\alpha$ & auxiliary $\Downarrow_{build}$ at $(j,n,\alpha)=(0,n,\alpha)$ \\
+call & actuals in order & body of the uniquely named earlier declaration under formal-to-actual environment \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+For $R_N=\mathsf{region}(\tau,N)$, literal entry and its distinct-expression prefix relation are
+\begin{gather*}
+\frac{\begin{array}{c}
+ \alpha\notin\mathsf{dom}(\sigma)\quad m\leq N\quad
+ \sigma_0=\sigma[\alpha\mapsto\mathsf{pref}(\tau,N,m,0,\mathsf{local},\langle\rangle)]\\
+ \Sigma;K\vdash\langle\vec e,\rho,\sigma_0,0,m,\alpha\rangle
+ \Downarrow_{\mathsf{lit}}\langle r,\sigma_1\rangle\mid C_l
+\end{array}}
+ {\Sigma;K\vdash\langle[\vec e]_N,\rho,\sigma\rangle\Downarrow
+  \langle r,\mathsf{gc}_K(r,\sigma_1)\rangle
+  \mid\chi_{\mathsf{reserve}}(R_N)\seqc C_l}
+\tag{E-Lit}
+\\[1ex]
+\frac{j=m\quad
+ \sigma(\alpha)=\mathsf{pref}(\tau,N,m,m,\omega,\vec v)}
+ {\Sigma;K\vdash\langle\vec e,\rho,\sigma,j,m,\alpha\rangle
+  \Downarrow_{\mathsf{lit}}
+  \langle\ok(\alpha),
+  \sigma[\alpha\mapsto\mathsf{seal}(\tau,N,m,\omega,\vec v)]
+  \restriction(K\cup\{\alpha\})\rangle
+  \mid\chi_{\mathsf{seal}}}
+\tag{Lit0}
+\\[1ex]
+\frac{\begin{array}{c}
+ j<m\quad K_j=K\cup\{\alpha\}\cup
+ F_\rho(e_{j+1},\ldots,e_{m-1})\\
+ \Sigma;K_j\vdash\langle e_j,\rho,\sigma\rangle\Downarrow
+ \langle\ok(v_j),\sigma_1\rangle\mid C_j\\
+ \sigma_2=\sigma_1[\alpha\mapsto
+ \mathsf{pref}(\tau,N,m,j+1,\omega,\vec v v_j)]\\
+ \Sigma;K\vdash\langle\vec e,\rho,\sigma_2,j+1,m,\alpha\rangle
+ \Downarrow_{\mathsf{lit}}\langle r,\sigma_3\rangle\mid C_r
+\end{array}}
+ {\Sigma;K\vdash\langle\vec e,\rho,\sigma,j,m,\alpha\rangle
+  \Downarrow_{\mathsf{lit}}\langle r,\sigma_3\rangle
+  \mid C_j\seqc\chi_{\mathsf{elementWrite},\tau}\seqc C_r}
+\tag{LitS}
+\\[1ex]
+\frac{\begin{array}{c}
+ j<m\quad K_j=K\cup\{\alpha\}\cup
+ F_\rho(e_{j+1},\ldots,e_{m-1})\\
+ \Sigma;K_j\vdash\langle e_j,\rho,\sigma\rangle\Downarrow
+ \langle\err(\epsilon),\sigma_1\rangle\mid C_j
+\end{array}}
+ {\Sigma;K\vdash\langle\vec e,\rho,\sigma,j,m,\alpha\rangle
+  \Downarrow_{\mathsf{lit}}
+  \langle\err(\epsilon),\sigma_1\restriction K\rangle\mid C_j}.
+\tag{LitErr}
+\end{gather*}
+Thus a literal reserves once, performs one write after each successful distinct element, and seals once after $m$ successes. LitErr performs neither the failing-position write nor a seal, and its restriction removes the unreachable prefix object. No rule contains an index test or repeats a common body.
+
+Fold entry is the rule
+\[
+\frac{\begin{array}{c}
+ K_b=K\cup\mathsf{rv}_\rho(\mathsf{FV}(e_b)\setminus\{i,x\})\\
+ \Sigma;K_b\vdash\langle e_n,e_0,\rho,\sigma\rangle
+ \Downarrow_{\mathsf{seq}}\langle\ok(\mathsf{i32}(n),v_0),\sigma_1\rangle\mid C_s\\
+ 0\leq n\leq N\quad
+ \Sigma;K_b\vdash\langle e_b,\rho,\sigma_1,i,x,0,n,v_0\rangle
+ \Downarrow_{\mathsf{fold}}\langle r,\sigma_2\rangle\mid C_f
+\end{array}}
+ {\Sigma;K\vdash\langle\mathbf{fold}_N(e_n;i,x;e_0;e_b),\rho,\sigma\rangle
+  \Downarrow\langle r,\mathsf{gc}_K(r,\sigma_2)\rangle\mid C_s\seqc C_f}.
+\tag{E-Fold}
+\]
+The fold base, success, and failure rules are E-Fold0/E-FoldS/E-FoldErr in \cref{sec:operational}. Builder judgments are parameterised by ambient roots $K$ and have the following rules:
+\[
+\frac{j=n\quad\sigma(\alpha)=\mathsf{pref}(\tau,N,n,n,\omega,\vec v)}
+ {\begin{gathered}
+  \Sigma;K\vdash\langle e_b,\rho,\sigma,i,j,n,\alpha\rangle\Downarrow_{build}\\
+  \langle\ok(\alpha),\sigma[\alpha\mapsto\mathsf{seal}(\tau,N,n,\omega,\vec v)]
+  \restriction(K\cup\{\alpha\})\rangle
+  \mid\chi_{\mathsf{loopTest}}\seqc\chi_{\mathsf{seal}}
+  \end{gathered}}
+\ \textsc{Build0},
+\]
+\[
+\frac{\begin{array}{c}
+ j<n\quad
+ \Sigma;K\cup\{\alpha\}\vdash
+ \langle e_b,\rho[i\mapsto j],\sigma\rangle\Downarrow
+ \langle\ok(v_j),\sigma_1\rangle\mid C_b\\
+ \sigma_2=\sigma_1[\alpha\mapsto
+   \mathsf{pref}(\tau,N,n,j+1,\omega,\vec v v_j)]\\
+ \Sigma;K\vdash\langle e_b,\rho,\sigma_2,i,j+1,n,\alpha\rangle
+ \Downarrow_{build}\langle r,\sigma'\rangle\mid C_r
+ \end{array}}
+ {\Sigma;K\vdash\langle e_b,\rho,\sigma,i,j,n,\alpha\rangle\Downarrow_{build}
+  \langle r,\sigma'\rangle
+  \mid\chi_{\mathsf{loopTest}}\seqc C_b\seqc
+  \chi_{\mathsf{elementWrite},\tau}\seqc C_r}
+\ \textsc{BuildS}.
+\]
+The failing builder rule is
+\[
+\frac{j<n\quad
+ \Sigma;K\cup\{\alpha\}\vdash
+ \langle e_b,\rho[i\mapsto j],\sigma\rangle\Downarrow
+ \langle\err(\epsilon),\sigma_1\rangle\mid C_b}
+ {\Sigma;K\vdash\langle e_b,\rho,\sigma,i,j,n,\alpha\rangle\Downarrow_{build}
+ \langle\err(\epsilon),\sigma_1\restriction K\rangle
+ \mid\chi_{\mathsf{loopTest}}\seqc C_b}
+ \ \textsc{BuildErr}.
+\]
+The partial prefix is unreachable from $K$ and is removed at the boundary. Builder entry is
+\[
+\frac{\begin{array}{c}
+ K_b=K\cup\mathsf{rv}_\rho(\mathsf{FV}(e_b)\setminus\{i\})\quad
+ \Sigma;K_b\vdash\langle e_n,\rho,\sigma\rangle\Downarrow
+ \langle\ok(\mathsf{i32}(n)),\sigma_1\rangle\mid C_n\\
+ 0\leq n\leq N\quad \alpha\notin\mathsf{dom}(\sigma_1)\\
+ \sigma_0=\sigma_1[\alpha\mapsto
+ \mathsf{pref}(\tau,N,n,0,\mathsf{local},\langle\rangle)]\\
+ \Sigma;K_b\vdash\langle e_b,\rho,\sigma_0,i,0,n,\alpha\rangle
+ \Downarrow_{\mathsf{build}}\langle r,\sigma_2\rangle\mid C_b
+\end{array}}
+ {\Sigma;K\vdash\langle\mathbf{build}_N(e_n;i.e_b),\rho,\sigma\rangle
+  \Downarrow\langle r,\mathsf{gc}_K(r,\sigma_2)\rangle
+  \mid C_n\seqc\chi_{\mathsf{reserve}}(R_N)\seqc C_b}.
+\tag{E-Build}
+\]
+E-BuildCountErr is the direct propagation rule for an error from $e_n$ under $K_b$, restricted to the original $K$, with no reservation. The builder auxiliary alone repeats $e_b$.
+
+Finally, if $\Sigma(f)=(\vec x{:}\vec\tau,e_f)$ and $f\prec_M g$, direct-call success and callee-error propagation are
+\begin{gather*}
+\frac{\begin{array}{c}
+ \Sigma;K\vdash\langle\vec e,\rho,\sigma\rangle\Downarrow_{\mathsf{seq}}
+ \langle\ok(\vec v),\sigma_1\rangle\mid C_s\\
+ \Sigma;K\cup\{\vec v\}\vdash
+ \langle e_f,[\vec x\mapsto\vec v],\sigma_1\rangle\Downarrow
+ \langle\ok(v),\sigma_2\rangle\mid C_f
+\end{array}}
+ {\Sigma;K\vdash\langle f(\vec e),\rho,\sigma\rangle\Downarrow
+  \langle\ok(v),\mathsf{gc}_K(\ok(v),\sigma_2)\rangle
+  \mid C_s\seqc\mathsf{liftCall}(C_f)}
+\tag{E-Call}
+\\[1ex]
+\frac{\begin{array}{c}
+ \Sigma;K\vdash\langle\vec e,\rho,\sigma\rangle\Downarrow_{\mathsf{seq}}
+ \langle\ok(\vec v),\sigma_1\rangle\mid C_s\\
+ \Sigma;K\cup\{\vec v\}\vdash
+ \langle e_f,[\vec x\mapsto\vec v],\sigma_1\rangle\Downarrow
+ \langle\err(\epsilon),\sigma_2\rangle\mid C_f
+\end{array}}
+ {\Sigma;K\vdash\langle f(\vec e),\rho,\sigma\rangle\Downarrow
+  \langle\err(\epsilon),\sigma_2\restriction K\rangle
+  \mid C_s\seqc\mathsf{liftCall}(C_f)}.
+\tag{E-CallErr}
+\end{gather*}
+E-CallArgErr is E-StrictErr for the actual vector and adds no call event. Function $\mathsf{liftCall}$ adds $\chi_{\mathsf{callReturn}}$ and increases relative active depth by one, as defined next.
+
+\subsection{Dynamic events and static resource equations}
+\label{app:cost-rules}
+
+Let $H=8$, let $w(\Bool)=w(\Ithirtytwo)=4$ and
+$w(\Isixtyfour)=w(\Fsixtyfour)=8$. Product width is the aligned field sum; an aggregate field is a 4-byte offset. Define
+$\mathsf{region}(\tau,N)=\mathsf{align}(H+Nw(\tau),A(\tau))$.
+
+\begin{table}[p]
+\centering
+\caption{Terminal dynamic event components. Active depth is supplied structurally rather than by these rows.}
+\label{tab:construct-costs}
+\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule Event & $o$&$a$&$h$&$r_b$&$w_b$&$q$\\ \midrule
+primitive; product/proj. &1&0&0&0&0&0\\
+conditional or loop test &1&0&0&0&0&1\\
+reserve region $R$ &1&1&$R$&0&0&0\\
+write element $\tau$ &1&0&0&0&$w(\tau)$&0\\
+seal header &1&0&0&0&$H$&0\\
+length &1&0&0&4&0&0\\
+successful index $\tau$ &1&0&0&$4+w(\tau)$&0&1\\
+failed index &1&0&0&4&0&1\\
+call and return &2&0&0&0&0&0\\
+variable, constant, propagation &0&0&0&0&0&0\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Let $\mathbf0_1=\langle0,0,0,0,0,0,0,1\rangle$. Every expression and auxiliary derivation occurs in one current source activation, so its depth component is at least one even when it contains no terminal action. Terminal rows affect the seven non-depth components displayed in \cref{tab:construct-costs}. If $C_f$ is a callee-body cost relative to its own activation, $\mathsf{liftCall}(C_f)$ adds $\chi_{\mathsf{callReturn}}$ and replaces $d_f$ by $d_f+1$. An exported-entry invocation evaluates its body in the initial activation ($d=1$) but belongs to the ABI boundary and adds no $\chi_{\mathsf{callReturn}}$. Only an explicit source call expression uses $\mathsf{liftCall}$.
+
+For a derivation, cumulative components sum its terminal rows, depth follows the rule above, and peak is the maximum rooted local-region sum over all premise boundaries and literal/fold/builder administrative states under the enclosing rule's original $K$. In particular, a partial literal and its completed element graphs remain live while the next distinct expression runs. This trace definition fixes dynamic $C$ independently of an implementation; peak is not reconstructed from scalar subcosts after their retained roots have been reclassified as continuation roots.
+
+The static judgment returns $\Phi=(E,L,P)$ as in \cref{sec:cost}. Let
+$\mathsf{seq}(\Phi_1,\Phi_2)=(E_1\seqc_EE_2,L_2,\max(P_1,P_2))$ where $\Phi_2$ is checked under all footprints retained from the first result; let $\mathsf{branch}$ use componentwise maximum. The exhaustive equations are:
+\begin{align*}
+\Phi(x)&=(\mathbf0_1^E,\Lambda(x),\Lambda(x)),&
+\Phi(c)&=(\mathbf0_1^E,0,0),\\
+\Phi(p(\vec e))&=\mathsf{SeqA}(\vec e)\seqc\chi_p,&
+\Phi((\vec e))&=\mathsf{SeqA}(\vec e)\seqc\chi_{prod},\\
+\Phi(\pi_j(e))&=\Phi(e)\seqc\chi_{proj},&
+\Phi(\mathsf{len}(e))&=\Phi(e)\seqc\chi_{len},\\
+\Phi(e_a[e_i])&=\mathsf{SeqA}(e_a,e_i)\seqc
+  (\chi_{indexOk}\joinc\chi_{indexErr}),\\
+\Phi(\mathbf{let}\ x=e_1\ \mathbf{in}\ e_2)&=
+  \mathsf{seq}(\Phi_1,\Phi_2[\Lambda,x\mapsto L_1]),\\
+\Phi(\mathbf{if}\ e_c\ \mathbf{then}\ e_t\ \mathbf{else}\ e_f)&=
+  \Phi_c\seqc\chi_{decision}\seqc(\Phi_t\joinc\Phi_f),\\
+\Phi(f(\vec e))&=\mathsf{SeqA}(\vec e)\seqc
+  \mathsf{liftCall}\!\left(\Phi_f[\vec n,\vec L:=\vec u,\vec L_e]\right).
+\end{align*}
+$\mathbf0_1^E$ has zero cumulative components and depth one. $\mathsf{SeqA}$ is the finite left-to-right fold of $\mathsf{seq}$ and includes the footprints of already evaluated operands in every later $P$.
+
+Literal has a distinct equation. For element summaries
+$\Phi_j=(E_j,L_j,P_j)$, put $A_0=R_N$ and
+$A_{j+1}=A_j+L_j$. Analyse $e_j$ with the partial literal mapped to $A_j$ and with its suffix free-variable footprints retained. Then
+\begin{align*}
+ L_{\mathsf{lit}}&=A_m,\\
+ P_{\mathsf{lit}}&=\max\!\left(R_N,A_m,
+   \max_{0\leq j<m}P_j[\Lambda(\alpha)\mapsto A_j]\right),\\
+ E_{\mathsf{lit}}^{\mathsf{ok}}&=
+   \chi_{\mathsf{reserve}}(R_N)\seqc_E
+   \bigseqc_{j=0}^{m-1}
+     (E_j\seqc_E\chi_{\mathsf{elementWrite},\tau})
+   \seqc_E\chi_{\mathsf{seal}},\\
+ E_{\mathsf{lit},t}^{\mathsf{err}}&=
+   \chi_{\mathsf{reserve}}(R_N)\seqc_E
+   \bigseqc_{j=0}^{t-1}
+     (E_j\seqc_E\chi_{\mathsf{elementWrite},\tau})
+   \seqc_E E_t,\qquad 0\leq t<m.
+\tag{C-Lit}
+\end{align*}
+The candidate event bound joins the successful vector with every finite $E_{\mathsf{lit},t}^{\mathsf{err}}$; its peak likewise takes the corresponding prefix maximum. No $\chi_{\mathsf{loopTest}}$ occurs. Fold and build are exactly C-Fold-Peak and C-Build of \cref{sec:cost}, including count/initial costs, loop tests, reservation, writes, seal, result footprints, and capacity-bounded maxima/sums. Error-prefix bounds are the maximum of every finite ordered prefix and the successful terminal case; nonnegative cumulative rows permit a full-prefix upper expression, but peak still uses the explicit prefix maximum. These equations reject a summary whose retained-root transformer is unavailable.
+
+\subsection{Layout admissibility}
+\label{app:layout}
+
+All layout arithmetic is performed in $\mathbb N$. For power-of-two $A$,
+$\mathsf{align}(x,A)=A\lceil x/A\rceil$. The predicates are
+\begin{align*}
+\mathsf{CapOK}(N)&\equiv N\leq2^{31}-1,\\
+\mathsf{RegionOK}(b,z)&\equiv b<2^{32}\land b+z\leq2^{32},\\
+\mathsf{Disjoint}(b,z,b',z')&\equiv b+z\leq b'\lor b'+z'\leq b.
+\end{align*}
+ABI validation checks scalar/header encodings, declared capacities and logical lengths, initialised logical bytes, alignment, every endpoint, and required separation. A failed check yields $\mathsf{InvalidABI}$ before the source entry. Products, alignments, page rounding, increments, and $Nw(\tau)$ require checked natural-number derivations before any 32-bit word is formed.

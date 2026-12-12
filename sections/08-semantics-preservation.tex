@@ -1,0 +1,87 @@
+\section{Semantics-Preservation Verification Goals}
+\label{sec:preservation}
+
+The intended scalar-translation property is equality of observable outcomes, not equality of source cost, target events, native instructions, or elapsed time. None of the simulation statements in this section is presented as a theorem or lemma: their construct cases and fault-exclusion argument remain open.
+
+\subsection{Observations and failure classes}
+
+A source invocation outcome is
+\[
+ o_S::=\mathsf{abiFail}\mid\ok(v,\sigma)\mid\err(\epsilon),
+ \quad
+ \epsilon\in\{\mathsf{Bounds},\mathsf{DivZero},\mathsf{DivOverflow}\}.
+\]
+$\mathsf{abiFail}$ denotes $\mathsf{InvalidABI}$ before source entry. A Wasm-side outcome is
+\[
+ o_W::=\ok_W(m)\mid\mathsf{status}(c,m)\mid
+ \mathsf{trap}\mid\mathsf{exhaust}\mid\mathsf{hostFail},
+\]
+where a nonzero status code injectively names a declared error. Backend miscompilation and operating-system/hardware failure are execution-platform failures rather than outcomes of the validated Wasm semantics; they are reported separately in the experiment.
+
+Function $\mathcal O_S$ ABI-serialises a successful rooted value graph and maps the three internal errors to their status names. Function $\mathcal O_W$ decodes output bytes only for zero status and otherwise decodes the injective declared-error status. Relation $\obs$ holds when the error names agree, or successful values agree recursively: Boolean and integer words agree, products agree fieldwise, arrays have equal logical length and elementwise agreement, non-NaN binary64 words agree exactly (including signed zero), and any two NaN words agree. Thus a canonical source NaN may be related to any NaN word permitted by the fixed scalar Wasm semantics. No $\mathsf{trap}$, $\mathsf{exhaust}$, or $\mathsf{hostFail}$ outcome is related to a source value or declared error.
+
+\subsection{Source--BIR and BIR--Wasm state relations}
+
+A partial injection $\mu$ maps each live source object to a disjoint target region. Relation $R_{SI}(K,e,\rho,\sigma;S_I,\mu)$ holds when scalar words and flattened products follow the representation function, every object reachable from the continuation, environment, accumulator, partial literal/builder construction, or pending result lies in $\mathsf{dom}(\mu)$, each mapped header and logical element agrees, and mapped regions of simultaneously live objects are disjoint. Bytes beyond logical length are unrelated. Literal and builder prefixes use the administrative prefix relation of \cref{app:bir-machine} and become ordinary immutable arrays only after sealing.
+
+At a semantic death point, $\mu$ may shrink by removing objects absent from every root. A later object may use the same region only if the checked liveness judgment of \cref{app:bir-live} accepts the removal before the new mapping. The no-reuse fallback assigns an injective region for the whole activation and needs no death certificate.
+
+Relation $R_{IW}(S_I,S_W,\zeta)$ maps BIR values to Wasm locals/stack positions, BIR labels to structured continuation depths, frame and ABI regions to linear-memory intervals, status values to words, and each live capability to its permitted interval. The map $\zeta$ includes the current call-stack correspondence. Initial and final clauses, administrative stuttering, and the supported Wasm instruction relation are defined in \cref{app:bir-machine,app:lowering}.
+
+\subsection{Open simulation and representation obligations}
+
+\begin{proofobligation}[PO-NORM: normalisation]
+\label{target:normalization}
+Typed normalisation preserves source outcome, first-error order, scalar source event trace, size shape, and rooted live-object trace up to zero-event administrative bindings and fresh-object renaming.
+\end{proofobligation}
+The pass introduces only typed administrative bindings and explicit control structure. It performs no constant folding, dead-operation elimination, duplication, merging, sharing, motion, or reassociation of a source operation. The structural proof must treat the distinct literal vector, builder reservation order, fold counts, and declared-root elimination explicitly. Optimisation by later target/AOT stages is outside this source-trace obligation.
+
+\begin{proofobligation}[PO-SI-EXPR: source-to-BIR simulation]
+\label{target:expr-lowering}
+If a source expression and a BIR fragment start in an $R_{SI}$-related state, source success is matched by reaching the fragment's success continuation with a related value and rooted store, while the first declared source error is matched by its corresponding error continuation.
+\end{proofobligation}
+The attempted induction covers the constructor rules in \cref{app:lowering}: suffix induction handles the distinct literal fragments, count/body induction handles fold and builder, and declaration-rank induction handles calls. The unclosed dependencies are semantic size-summary substitution, aggregate-result placement, and preservation of the liveness injection across nested failure paths.
+
+\begin{proofobligation}[PO-MEM: representation, death, and reuse]
+\label{target:memory-representation}
+Array construction, length/index operations, aggregate return placement, root removal, and any accepted slot colouring preserve representation and disjointness. Each related in-bounds source access has a related in-region target address; a source bounds error takes a status edge.
+\end{proofobligation}
+Checked natural-number endpoints and capabilities settle individual address calculations. The open part is the global injection-update argument for products or arrays that alias an older object across a call or builder failure.
+
+\begin{proofobligation}[PO-CTRL: bounded control]
+\label{target:control-lowering}
+A literal takes its $m$ distinct fragments exactly once in order with $m$ writes and no loop test; a fold of count $n$ takes exactly $n$ related body paths; a builder performs exactly $n$ related repetitions and initialisation writes before one seal; and structured Wasm lowering neither duplicates nor omits a nonadministrative BIR action.
+\end{proofobligation}
+Residual-count induction settles the source/BIR loop shape once the lowering constructor is assumed. The open CFG part requires a well-founded measure for administrative Wasm branches and a proof for every structured-control constructor.
+
+\begin{proofobligation}[PO-IW: BIR-to-Wasm simulation]
+\label{target:ir-wasm}
+From $R_{IW}$-related validated states, every BIR step is matched by a finite nonempty Wasm sequence to a related state, the same successful return, the same declared-error status, or an explicitly classified target fault.
+\end{proofobligation}
+The obligation is specific to the scalar numeric mapping, structured control, capabilities, and 32-bit addresses in this design. Existing Wasm mechanisations supply the target semantics, not this compiler argument~\cite{haas2017wasm,watt2018mechanising,watt2021two}.
+
+\begin{proofobligation}[PO-NOFAULT: target-fault exclusion]
+\label{target:fault-exclusion}
+For a well-formed module, ABI-valid initial memory, accepted layout and liveness certificates, and sufficient configured call stack/linear memory, every Wasm execution related to a source derivation avoids $\mathsf{trap}$, $\mathsf{exhaust}$, and $\mathsf{hostFail}$.
+\end{proofobligation}
+The required cases are guarded signed division, bounds-before-address order, aligned endpoints, initialised-before-read, sealed immutability, structured branch depth, finite active frames, absence of imports and memory growth, and host adherence to the closed-module ABI. Validator success alone does not prove these dynamic facts. AOT-backend, OS, and hardware failures are outside this obligation and remain named trust/experimental boundaries.
+
+\subsection{End-to-end verification goal}
+
+\begin{proofobligation}[PO-SEM-PRES: source-to-Wasm observable preservation]
+\label{target:semantics-preservation}
+Let $M$ be well formed, let its scalar translation relation produce validated module $W$, and let the input memory be ABI valid. If the source entry evaluates to $o_S$, then the Wasm export terminates with an outcome $o_W$ such that $\mathcal O_S(o_S)\obs\mathcal O_W(o_W)$; in particular, $o_W$ is neither a target fault nor an undeclared status.
+\end{proofobligation}
+
+The proposed composition first uses PO-NORM, then PO-SI-EXPR and PO-MEM/PO-CTRL to obtain a finite BIR path, then PO-IW to obtain a Wasm path. PO-NOFAULT is essential: without it, PO-IW's target-fault alternative prevents the displayed conclusion. The observation clauses then yield the same declared error or recursively equivalent successful output. Since PO-NORM, PO-SI-EXPR, PO-MEM, PO-CTRL, PO-IW, and PO-NOFAULT remain open, this composition is a verification plan rather than a preservation result.
+
+Compiling validated Wasm to native code adds another trust boundary. Verified compilation and modular instruction-selection checking can reduce that boundary only for the exact covered pass, version, operation, and ISA~\cite{leroy2009compcert,vanhattum2024crocus}. Translation validation can provide artefact-specific evidence but is not a universal proof~\cite{lopes2021alive2}. The native C++ oracle must canonicalise every floating primitive result before subsequent source-level use; comparison at the external boundary then applies the same NaN quotient.
+
+\subsection{Target-event envelope}
+
+Functional preservation would not imply cost preservation. A future scalar certificate may define a target event vector $E_W$, nonnegative matrix $A$, and module constant $b_M$ satisfying
+\[
+ E_W\costle A\,\llbracket\mathsf{cost}(\Phi)\rrbracket_\eta+b_M.
+\tag{3}
+\]
+This is PO-COST-TRANS. Optional SIMD lowering has its own vector and certificate; no SIMD count is projected back into the scalar source cost. Even a discharged envelope would concern abstract Wasm events, not native instructions, cache misses, cycles, or latency.

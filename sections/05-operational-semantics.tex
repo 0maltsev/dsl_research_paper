@@ -1,0 +1,155 @@
+\section{Operational Semantics and Source Liveness}
+\label{sec:operational}
+
+\subsection{Values, stores, and reachability}
+
+Scalar values are fixed-width bit vectors; binary64 interpretation is fixed in \cref{sec:problem}. Products are finite tuples. An array value is an object identifier $\alpha$ in an invocation-local store
+\[
+ \sigma(\alpha)=\langle\tau,N,\ell,\omega,v_0,\ldots,v_{\ell-1}\rangle,
+ \qquad 0\leq\ell\leq N,
+\]
+where origin $\omega\in\{\mathsf{abi},\mathsf{local}\}$ distinguishes caller-owned input from source-local scratch. Stored arrays are immutable and identifiers are not source values that can be compared or converted to integers. A private construction object may have an administrative initialisation prefix, but it becomes a source array only when sealed.
+
+For a finite root collection $V$, $\mathsf{Reach}_{\sigma}(V)$ is the least set containing every array identifier occurring in $V$ and every identifier recursively occurring in the elements of a reached object. The reachable substore is $\sigma\restriction V$. Two stores are equivalent at roots $V$, written $\sigma_1\equiv_V\sigma_2$, when the rooted object graphs are isomorphic under a fresh-identifier bijection preserving types, capacities, lengths or prefixes, origins, scalar bits, product fields, and edges. Unreachable objects are deliberately absent from this equivalence.
+
+Let
+\[
+ \mathsf{live}_{\sigma}(V)=
+ \sum_{\substack{\alpha\in\mathsf{Reach}_{\sigma}(V)\\
+                   \mathsf{origin}(\alpha)=\mathsf{local}}}
+ \mathsf{region}(\mathsf{type}(\alpha),\mathsf{cap}(\alpha))
+\]
+be simultaneously live local scratch bytes. Each object is counted once even if aliased through several product fields. ABI input regions are excluded from source scratch but included separately in the target memory bound. The region function includes header, alignment, and capacity storage and is defined in \cref{app:layout}.
+
+\subsection{Rooted big-step judgment}
+
+An environment $\rho$ maps variables to values. Results are $r::=\ok(v)\mid\err(\epsilon)$ for
+$\epsilon\in\{\mathsf{Bounds},\mathsf{DivZero},\mathsf{DivOverflow}\}$; $\mathsf{InvalidABI}$ is produced only before entry. The evaluation judgment is
+\[
+ \Sigma;K\vdash\langle e,\rho,\sigma\rangle\Downarrow
+ \langle r,\sigma'\rangle\mid C,
+\]
+where $K$ is the collection of continuation roots that must survive evaluation and $C$ is the dynamic scalar source cost of \cref{sec:cost}. Write
+\[
+ \mathsf{rv}_{\rho}(X)=\{\rho(x):x\in X\cap\mathsf{dom}(\rho)\}.
+\]
+Every premise explicitly retains $K$, the values of free variables needed by the unexecuted continuation, and already obtained operands. On successful return the store is restricted to $K\cup\{v\}$; on error it is restricted to $K$. This is semantic quotienting, not an observable collection event or a runtime-garbage-collector claim.
+
+Evaluation is left-to-right. The parameter-complete sequence judgment in \cref{app:evaluation} retains, while child $e_j$ executes, the original continuation roots, earlier operand values, and $\mathsf{rv}_{\rho}$ of the remaining suffix. Its four constructors specify the empty, successful-step, first-child-error, and later-error cases. No later child is evaluated after the first error. Primitive application uses the total function $\delta_p$ from typed operands to a value or one of the declared arithmetic errors.
+
+For \texttt{let}, free-variable values needed by the body and the successful bound value remain roots until the body has returned. A conditional retains both potential branch environments while its guard executes and then evaluates only the selected branch. Array indexing evaluates array and index in order, reads the length header, and returns element $j$ only when $0\leq j<\ell$; otherwise it returns $\mathsf{Bounds}$. A length operation returns the nonnegative length bits as $\Ithirtytwo$. The normative rule schemas for every expression form are in \cref{app:evaluation}.
+
+\subsection{Array literals}
+
+A literal $[e_0,\ldots,e_{m-1}]_N$ reserves one fresh local capacity-$N$ region before evaluating an element. Its distinct occurrences are evaluated once each in increasing position by
+\[
+ \Sigma;K\vdash
+ \langle\vec e,\rho,\sigma,j,m,\alpha\rangle
+ \Downarrow_{\mathsf{lit}}
+ \langle r,\sigma'\rangle\mid C.
+\]
+At position $j$, the partial object $\alpha$, its first $j$ values, and free-variable values required by $e_j,\ldots,e_{m-1}$ are retained. Success of $e_j$ causes exactly one write to position $j$ before the suffix begins. Its first error returns immediately and removes $\alpha$ and element graphs reachable only from that prefix. At $j=m$, one seal records logical length $m$ and returns $\alpha$. The literal relation has no source-level index conditional and contributes no loop-test decision. Its rules and exact trace are \textsc{Lit0}, \textsc{LitS}, and \textsc{LitErr} in \cref{app:evaluation}.
+
+\subsection{Bounded numeric folds}
+
+After count $e_n$ yields $n$ and the static derivation guarantees $0\leq n\leq N$, the fold evaluates $e_0$ and invokes
+\[
+ \Sigma;K_b\vdash
+ \langle e_b,\rho,\sigma,i,x,k,n,v\rangle
+ \Downarrow_{\mathsf{fold}}
+ \langle r,\sigma'\rangle\mid C,
+ \qquad
+ K_b=K\cup\mathsf{rv}_{\rho}(\mathsf{FV}(e_b)\setminus\{i,x\}),
+\]
+where $k$ is the next index. Its rules are
+\begin{gather*}
+\frac{k=n}
+ {\Sigma;K_b\vdash\langle e_b,\rho,\sigma,i,x,k,n,v\rangle
+  \Downarrow_{\mathsf{fold}}\langle\ok(v),
+  \sigma\restriction(K_b\cup\{v\})\rangle
+  \mid\chi_{\mathsf{loopTest}}}
+\tag{E-Fold0}
+\\[1ex]
+\frac{\begin{array}{c}
+ k<n\quad
+ \Sigma;K_b\cup\{v\}\vdash
+ \langle e_b,\rho[i\mapsto k,x\mapsto v],\sigma\rangle
+ \Downarrow\langle\ok(v'),\sigma_1\rangle\mid C_b\\
+ \Sigma;K_b\vdash
+ \langle e_b,\rho,\sigma_1,i,x,k+1,n,v'\rangle
+ \Downarrow_{\mathsf{fold}}\langle r,\sigma_2\rangle\mid C_r
+\end{array}}
+ {\Sigma;K_b\vdash\langle e_b,\rho,\sigma,i,x,k,n,v\rangle
+  \Downarrow_{\mathsf{fold}}\langle r,\sigma_2\rangle
+  \mid\chi_{\mathsf{loopTest}}\seqc C_b\seqc C_r}
+\tag{E-FoldS}
+\\[1ex]
+\frac{k<n\quad
+ \Sigma;K_b\cup\{v\}\vdash
+ \langle e_b,\rho[i\mapsto k,x\mapsto v],\sigma\rangle
+ \Downarrow\langle\err(\epsilon),\sigma_1\rangle\mid C_b}
+ {\Sigma;K_b\vdash\langle e_b,\rho,\sigma,i,x,k,n,v\rangle
+  \Downarrow_{\mathsf{fold}}
+  \langle\err(\epsilon),\sigma_1\restriction K_b\rangle
+  \mid\chi_{\mathsf{loopTest}}\seqc C_b}
+\tag{E-FoldErr}
+\end{gather*}
+The enclosing fold removes closure roots not in its original $K$ after success or failure. The old accumulator is retained while the body computes the new one. It may leave the store at the iteration boundary only if unreachable from $K_b\cup\{v'\}$; a body may therefore retain the old accumulator inside its result, in which case peak analysis must include the retained chain.
+
+\subsection{Immutable bounded builders}
+
+After $e_n$ yields $n$ with $0\leq n\leq N$, the builder reserves a fresh local region $\alpha$ with capacity $N$ and prefix counter zero. It invokes the builder auxiliary with
+$K_b=K\cup\mathsf{rv}_{\rho}(\mathsf{FV}(e_b)\setminus\{i\})$.
+At step $j<n$, $\alpha$, its first $j$ values, and $K_b$ are roots while the same indexed body $e_b$ evaluates under $i\mapsto j$. A successful value is written once to position $j$ and the prefix advances. At $j=n$, the header length is fixed to $n$, the object is sealed, and $\alpha$ is returned. Unlike a literal, this auxiliary repeats one body under successive index bindings and contributes a loop test at every step and at exit.
+
+No source evaluation can observe a partially initialised builder. If count or body evaluation fails, strict propagation returns that error; the reserved region and element objects reachable only from it become dead. Their allocation and completed writes remain in cumulative dynamic cost but not in final live storage. A builder never overwrites an existing sealed array.
+
+\subsection{Calls and result stores}
+
+For $\Sigma(f)=(\vec x{:}\vec\tau,e_f)$, actuals are evaluated left-to-right. The body evaluates in a fresh environment $[\vec x\mapsto\vec v]$ with caller continuation roots and live actuals retained. An actual-expression error does not enter the callee and adds no call/return event. A body success or declared error adds $\chi_{\mathsf{callReturn}}$ and lifts the callee's relative active depth by one. Aggregate source results remain object graphs; target lowering later realizes them in caller-owned result storage, so no pointer to a returned callee frame is required. The premise $f\prec_M g$ makes recursive evaluation well founded.
+
+\subsection{Metatheoretic status}
+
+\begin{theorem}[Determinism modulo rooted-store isomorphism]
+\label{target:determinism}
+For fixed well-formed $\Sigma,K,e,\rho,\sigma$, any two derivations yield the same declared error or observably equivalent value, the same source event counts, the same peak-live byte count, and stores equivalent at the returned roots.
+\end{theorem}
+
+\begin{proof}
+Induct on the first derivation, with subsidiary inductions on ordered-sequence length, literal suffix length, and fold/builder residual count. The four sequence constructors fix either the first error position or all operand values because each premise carries the same $\Sigma,K,\rho$, suffix roots, and store restriction. Variable and constant results are fixed. For a primitive, the operand hypotheses and first error are fixed; $\delta_p$ is a function because floating results are canonicalised by $\mathsf{can}$. Product, projection, length, and index terminal actions are consequently unique. Let fixes its bound result and declared body roots; a guard fixes exactly one branch.
+
+For a literal, suffix induction fixes the distinct occurrence at position $j$ and the first error, if any. For a builder, residual-count induction instead fixes repeated evaluations of its single body under $i=j$. In either construction, two fresh region choices extend the rooted-identifier bijection once; every successful position has one write and only the base case seals. Fold residual-count induction fixes the accumulator sequence. Sequence induction fixes actuals, and declaration order fixes the direct-call body and its result. Root restriction removes exactly identifiers outside the least reachable closure, so isomorphic declared root sets have isomorphic restrictions and the same region sum. Every rule therefore fixes cumulative events, active-depth lifting, and the maximum rooted peak.
+\end{proof}
+
+\begin{proofobligationstar}[PO-SIZE-SUBST: simultaneous shape and summary substitution]
+Let $\theta$ simultaneously replace formal scalar size names, exact/upper array lengths, nested product/array shapes, retained-result footprints, and earlier-declaration summary parameters. Every exact formal maps either to a certified exact actual or to $\star$ together with a certified upper actual; capacities are unchanged. If the formal constraints and candidate shape/resource derivations are checked, then substitution must preserve their certified inequalities, recursively conservative element-shape joins, capacity fallback, and well-formed finite sums/recurrences. For an earlier declaration, the instantiated result shape and candidate footprint/resource transformer must be the capture-avoiding simultaneous instance of its stored summary.
+\end{proofobligationstar}
+
+The structural proof closes scalar, product, nested-array, exact-to-exact, exact-to-$\star$, upper, capacity-fallback, maximum/join, and finite resource-expression cases. A certificate substitution node transports every formal inequality to the actual environment; when exactness is lost, no equality is transported and the upper inequality is retained. Induction on declaration rank makes syntactic instantiation of an earlier summary finite. The remaining semantic call case is mutual with PO-SIZE and PO-COST-CALL: it must show that the stored earlier summary already denotes every runtime result graph and rooted peak under the substituted actual aliases. This is missing proof exposition, not a known counterexample, so PO-SIZE-SUBST remains open.
+
+\paragraph{Alias-overcount lemma.}
+For every finite well-typed value graph described by shape $\kappa$, the bytes in the set of reachable local objects are no greater than $\mathsf{capfoot}(\tau,\kappa)$, provided each immediate element graph satisfies its component shape. Counting the same identifier through two fields can make $\mathsf{capfoot}$ larger but cannot make it smaller.
+\begin{proof}
+Induct on the finite, nonrecursive type depth. Scalars reach no local object. For a product, its reachable-object set is a union of component sets, whose byte measure is at most the sum of their measures; duplicate identifiers reduce the union relative to that sum. For an array, the reachable set is its own local region, when local, union the sets reached through its logical elements. Its region is bounded by the capacity term and each element set by the induction hypothesis. Again, overlap between elements can only reduce the union relative to the defining sum. ABI-origin objects contribute zero to the measured local set while the candidate expression may still overcount them.
+\end{proof}
+
+\paragraph{Declared-root closure lemma.}
+Let $S$ be a declared root set and $\sigma_S=\sigma\restriction S$. For every value whose identifiers lie in $\mathsf{Reach}_{\sigma}(S)$, lookup and every path reachable from that value are identical in $\sigma$ and $\sigma_S$.
+\begin{proof}
+$\mathsf{Reach}_{\sigma}(S)$ is closed under every identifier edge by its least-fixed-point definition. Restriction removes only identifiers outside that closed set and changes no retained object, so induction on path length gives identical lookup and reachability.
+\end{proof}
+
+\begin{proofobligationstar}[PO-LIVE: conditional root restriction]
+At every restriction point, the declared set must contain $K$, values of all active free variables, earlier operands needed by the continuation, and the current accumulator, partial literal/builder, or pending result. Future evaluation may read an old identifier only through those retained values; allocations introduce fresh identifiers. Under that discipline, replacing $\sigma$ by $\sigma\restriction S$ must preserve every later outcome and event while permitting objects outside $\mathsf{Reach}_{\sigma}(S)$ to die.
+\end{proofobligationstar}
+
+The declared-root closure lemma handles each individual lookup. Sequence and literal rules now retain their complete suffix roots, and fold/builder entry retains body closures. The remaining proof is the mutual continuation argument for a returned aggregate that aliases an actual across a nested call or survives a builder failure through an outer root. No counterexample to the corrected rules is known. The unrestricted equation with arbitrary future root extension is false: if $\sigma$ contains one object $\alpha$, restriction to $S=\varnothing$ removes it, and subsequently adding root $\alpha$ cannot recover its contents.
+
+\begin{proofobligation}[Type, size, and rooted-store preservation]
+\label{target:type-size-preservation}
+For a well-formed module and conforming rooted state, evaluation returns a declared error or a value of the declared type and size shape; every reached object respects its capacity, every sealed array is immutable, and the returned store contains every root required by the continuation or result graph.
+\end{proofobligation}
+
+The proof attempt is a mutual induction on evaluation, typing, and size derivations. Primitive, product, projection, length, index, conditional, and binding cases follow from signatures and declared-root closure. Literal-prefix induction uses the distinct element typing premises, preserves a typed prefix after each one-time write, and seals exactly length $m$; builder-prefix induction uses $n\leq N$ and one typed body result per index. Fold induction preserves the accumulator type and shape recurrence. The exact remaining cases are the semantic earlier-call instance of PO-SIZE-SUBST and the nested aggregate alias case of PO-LIVE. Consequently \cref{target:type-size-preservation} remains an obligation; the corrected literal rules introduce no additional unresolved case.
+
+The source remains stateless: the store represents finite invocation-local values, exposes no address or mutation operation, and is discarded after result serialisation. Reachability states peak memory and translation relations consistently; it is not persistent contract state.

@@ -1,0 +1,36 @@
+\section{Introduction}
+\label{sec:introduction}
+
+Small pricing, aggregation, and order-admission routines can form the computational boundary of a stateless financial contract: validated inputs enter, a value/decision or declared error leaves, and no persistent contract state changes. Repeated invocation under a latency budget makes both functional correctness and resource behaviour relevant. This paper uses “contract” for that pure invocation boundary; the selected routines are ordinary numerical/decision kernels when detached from it.
+
+Testing a general-purpose program cannot establish a finite resource upper bound for all possible inputs. General recursion and unbounded loops may not terminate; unbounded aggregates prevent finite capacity substitution; dynamic allocation makes both cumulative demand and peak liveness runtime properties; and external state/calls add uncontrolled observations. Rich resource-aware systems can reason about some of these features~\cite{hoffmann2017ocaml,knoth2020liquid,cai2023asparagus}. BoundFin instead studies a deliberately smaller point: every iteration count and aggregate has a literal capacity, calls are acyclic, construction is immutable, and all effects are local.
+
+The language must nevertheless express the experiment. A count-bounded fold supports scalar accumulation and nested finite control. An immutable builder produces a runtime-length array within a compile-time capacity. Together they express binomial backward induction without a mutable source array. A separate size abstraction propagates exact lengths when known, conservative symbolic upper lengths otherwise, and capacity-only bounds as a final fallback.
+
+Memory requires more than summing allocations. A sequence can allocate many short-lived rows while using only two simultaneously. The source semantics therefore defines reachability and object death, while the analysis distinguishes allocation events, cumulative reserved bytes, and peak live scratch. Translation may reuse a frame slot only after a liveness certificate removes the old object from the source--target injection. This yields a specification-level connection between source footprint and BIR/Wasm frame layout without introducing general mutable arrays.
+
+WebAssembly is a useful target because its typed structured control and linear memory have precise formal semantics~\cite{haas2017wasm} and mechanised core accounts~\cite{watt2018mechanising,watt2021two}. Those results do not verify a new compiler. BoundFin therefore defines proposed source--BIR and BIR--Wasm relations and records simulation, fault-exclusion, and observable preservation as open proof obligations. Correctness of the selected AOT Wasm-to-native backend remains a separate trust and experimental issue~\cite{vanhattum2024crocus}.
+
+The same separation applies to cost. A scalar source theorem target would bound formal source events and reachability-defined scratch; a future lowering envelope could bound an abstract target trace. Neither entails cycles or latency. Generated instructions, caches, branch prediction, runtime trampolines, ABI work, frequency, and operating-system interference remain empirical. The methodology consequently distinguishes formal status, empirical correctness gates, and performance estimates.
+
+\subsection{Question and positioning}
+
+The central question is whether explicit capacities, size/footprint transformers, and scalar cost semantics can support a sound static-bound analysis, whether a future AOT source-to-Wasm implementation can discharge the stated observation-preservation obligations, and how that implementation compares with native C++ under matched scalar and production-optimised configurations. SIMD is a target-only ablation for K1 and K2; K3 remains scalar in the explicit-ablation matrix.
+
+Prior work already covers restricted resource-bounded contracts, parametric gas synthesis, mechanised cost models, verified compilation, Wasm semantics, and Wasm performance~\cite{knecht2020scur,cai2023asparagus,chen2025cbpv,leroy2009compcert,moron2025benchmarking}. The contribution claimed here is therefore not “the first paper containing each ingredient.” It is a unified specification in which bounded builders/folds, exact/upper/capacity sizes, peak-live immutable storage, changing memory injections, scalar Wasm lowering, and a financial-kernel evaluation boundary are defined together and made mutually checkable.
+
+\subsection{Specification-level contributions}
+
+The manuscript contributes:
+\begin{enumerate}[leftmargin=*]
+ \item a self-contained scalar BoundFin calculus with a numeric bounded fold, immutable bounded builder, functional primitive/error table, count certificates, size shapes, and 32-bit capacity/address admissibility;
+ \item rooted operational semantics and a candidate multi-resource analysis separating cumulative reservation from peak live scratch, together with an indexed static-bound proof obligation;
+ \item a mathematical BIR/Wasm translation design with capability-restricted writes, checked frame reuse, caller-owned aggregate returns, changing source--target injections, and explicit simulation and fault-exclusion obligations; and
+ \item a preregisterable methodology and implementation hand-off that keep correctness gates separate from proof, compare matched scalar and production-optimised artefacts separately, treat kernel identity as confirmatory, restrict explicit SIMD to K1/K2, control K3 branch patterns, strengthen tail replication, and decompose the Wasm call boundary.
+\end{enumerate}
+
+No compiler, mechanisation, or benchmark is reported. Every open formal claim is labelled as a proof obligation, and every performance conclusion remains result dependent.
+
+\subsection{Organisation}
+
+\Cref{sec:related} positions the specification. \Cref{sec:problem} fixes the execution and trust boundaries. \Cref{sec:language,sec:operational,sec:cost} define source language, liveness, and analysis. \Cref{sec:compiler,sec:preservation} define translation and proof obligations. \Cref{sec:methodology} specifies future evaluation. The formal rule set appears in \cref{app:formal,app:bir}.

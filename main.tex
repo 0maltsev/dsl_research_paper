@@ -1,0 +1,86 @@
+\documentclass[11pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,mathtools,stmaryrd}
+\usepackage{amsthm}
+\usepackage{booktabs,tabularx,array,longtable,multirow}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{placeins}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,shapes.geometric}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+\usepackage[nameinlink,noabbrev]{cleveref}
+\emergencystretch=2em
+
+\newtheorem{definition}{Definition}[section]
+\newtheorem{theorem}[definition]{Theorem}
+\newtheorem{lemma}[definition]{Lemma}
+\newtheorem{proposition}[definition]{Proposition}
+\newtheorem{corollary}[definition]{Corollary}
+\newtheorem{assumption}[definition]{Assumption}
+\newtheorem{proofobligation}[definition]{Proof Obligation}
+\newtheorem*{proofobligationstar}{Proof Obligation}
+\theoremstyle{remark}
+\newtheorem{remark}[definition]{Remark}
+\crefname{proofobligation}{Proof Obligation}{Proof Obligations}
+\Crefname{proofobligation}{Proof Obligation}{Proof Obligations}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\newcommand{\Lang}{\textup{\textsc{BoundFin}}}
+\newcommand{\Wasm}{WebAssembly}
+\newcommand{\IR}{\mathsf{BIR}}
+\newcommand{\ok}{\mathsf{ok}}
+\newcommand{\err}{\mathsf{err}}
+\newcommand{\arr}{\mathsf{arr}}
+\newcommand{\Bool}{\mathsf{bool}}
+\newcommand{\Ithirtytwo}{\mathsf{i32}}
+\newcommand{\Isixtyfour}{\mathsf{i64}}
+\newcommand{\Fsixtyfour}{\mathsf{f64}}
+\newcommand{\costle}{\preceq}
+\newcommand{\seqc}{\mathbin{\oplus}}
+\newcommand{\joinc}{\mathbin{\sqcup}}
+\newcommand{\bigseqc}{\mathop{\bigoplus}\limits}
+\newcommand{\obs}{\approx_{\mathrm{obs}}}
+
+\hypersetup{
+  pdftitle={BoundFin: Static Multi-Resource Cost Semantics and an AOT-Wasm Translation Specification for Stateless Financial Kernels},
+  pdfauthor={Anonymous Author(s)}
+}
+\title{\Lang{}: Static Multi-Resource Cost Semantics and an \mbox{AOT-Wasm} Translation Specification for Stateless Financial Kernels}
+\author{Anonymous Author(s)}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\input{sections/00-abstract}
+\end{abstract}
+
+\input{sections/01-introduction}
+\input{sections/02-related-work}
+\input{sections/03-problem-statement}
+\input{sections/04-language}
+\input{sections/05-operational-semantics}
+\input{sections/06-cost-semantics}
+\input{sections/07-compiler}
+\input{sections/08-semantics-preservation}
+\input{sections/09-methodology}
+\input{sections/10-results-stubs}
+
+\appendix
+\input{sections/11-formal-appendix}
+\input{sections/12-bir-lowering-appendix}
+\FloatBarrier
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+\end{document}

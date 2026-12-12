@@ -1,0 +1,139 @@
+\section{Scalar Cost Semantics and Static Resource Analysis}
+\label{sec:cost}
+
+\subsection{Dynamic source cost}
+
+The scalar source cost is
+\[
+ C=\langle o,a,h,p,r_b,w_b,q,d\rangle\in\mathbb{N}^{8}.
+\]
+$o$ counts abstract scalar and control operations; $a$ logical local-object allocation events; $h$ cumulative capacity bytes reserved by those events; $p$ peak simultaneously live local scratch bytes; $r_b,w_b$ semantic bytes read and written; $q$ conditional, bounds, and loop decisions; and $d$ maximum active DSL call depth. Invoking the exported entry establishes the initial active depth $d=1$ but is part of the ABI boundary and adds no internal call/return event. Only an explicit $f(e_1,\ldots,e_k)$ expression adds $\chi_{\mathsf{callReturn}}$ and increases active depth. Cumulative reservation $h$ is never used as a synonym for peak storage $p$.
+
+For a rooted subderivation with continuation roots $K$, peak scratch is the maximum, over its semantic configurations, of the region bytes in
+\[
+ \mathsf{Reach}_{\sigma_t}(K\cup V_t)\setminus
+ \mathsf{Reach}_{\sigma_t}(K),
+\]
+where $V_t$ contains the environment values, partial literal/builder, accumulator, operands, and result that the configuration requires. Thus caller-owned roots are not charged again, but objects retained from a bound expression are charged while they remain needed. Sequential dynamic composition adds $o,a,h,r_b,w_b,q$ and takes $\max$ for $d$. Its $p$ component is the maximum over the entire enclosing trace under the enclosing rule's original $K$; it cannot in general be obtained by taking only the maximum of premise peaks after earlier operands have become premise continuation roots. We write this trace-aware composition $\seqc$. Branch join $\joinc$ is componentwise maximum. Both operations are monotone under componentwise order $\costle$ when their retained-root parameters are fixed.
+
+The source model is scalar. It contains no SIMD component because \Lang{} contains no vector operation. Optional Wasm SIMD events are target events defined only in \cref{sec:preservation,sec:methodology}.
+
+Semantic reads/writes refer to the abstract object representation. They exclude cache-line transfers, write allocation, prefetching, spills, speculation, and runtime metadata. The latter are empirical target quantities. An allocation reserves $\mathsf{region}(\tau,N)$ capacity bytes even when runtime length is smaller; initialisation writes only the header and logical element representations. Complete event constants for every primitive and construct appear in \cref{tab:primitive-complete,tab:construct-costs}.
+
+\subsection{Symbolic size and footprint summaries}
+
+Resource expressions extend the upper terms of \cref{sec:language}:
+\[
+ b::=u\mid b+b\mid k b\mid\max(b,b)
+       \mid\sum_{i=0}^{u-1}b(i)\mid\mathsf{rec}(u,b_0,i.X.b_s),
+\]
+where $k\in\mathbb N$ and the final form denotes the finite sequence $X_0=b_0$, $X_{i+1}=b_s[i,X_i]$, returning $X_{\llbracket u\rrbracket}$. The checker accepts a sum or recurrence only when its upper term has a certificate $0\leq u\leq N$ for a literal capacity $N$. Evaluation $\llbracket b\rrbracket_\eta$ is therefore a total natural-number function for every $\eta\models\Delta$. Exact component $\star$ is not a term: a rule that loses exactness must use its certified upper $u$, and capacity fallback uses $N$. Calls substitute actual terms simultaneously into an earlier declaration's finite expression; cyclic summary equations are syntactically impossible.
+
+Peak composition requires more than a componentwise cost vector. The static judgment therefore returns
+\[
+ \Sigma;\Delta;\Gamma;\Lambda\vdash
+ e:\tau,\kappa\triangleright
+ \Phi_e=\langle\widehat E_e,\widehat L_e,\widehat P_e\rangle .
+\tag{A-Judgment}
+\]
+$\widehat E_e=\langle\hat o,\hat a,\hat h,\hat r_b,\hat w_b,\hat q,\hat d\rangle$ bounds cumulative events and depth. $\widehat L_e$ bounds local bytes reachable from a successful result but not from continuation roots. $\widehat P_e$ bounds the maximum such bytes at any point. $\Lambda$ maps aggregate variables to conservative reachable-footprint expressions and is evaluated as a monotone transformer. The extracted cost bound is
+\[
+ \mathsf{cost}(\Phi_e)=
+ \langle\hat o,\hat a,\hat h,\widehat P_e,
+        \hat r_b,\hat w_b,\hat q,\hat d\rangle .
+\]
+This auxiliary summary handles returned aggregates, accumulator replacement, and nested calls without pretending that peak bytes are additive.
+
+For a type/shape pair, $\mathsf{capfoot}(\tau,\kappa)$ is the candidate expression for the reachable graph of a value: scalars contribute zero local-object bytes; products sum component footprints with duplicate references conservatively counted; an array contributes its own capacity region plus the candidate reachable footprints of logical elements. The alias-overcount lemma in \cref{sec:operational} shows that duplicate references cannot make this structural sum smaller than a conforming graph. Establishing semantic conformance of substituted call results remains part of PO-SIZE-SUBST and PO-COST-SOUND.
+
+\subsection{Composition rules}
+
+A \texttt{let} first analyses $e_1$, then analyses $e_2$ under $\Lambda[x\mapsto\widehat L_1]$. Its event components compose sequentially, its result retention is $\widehat L_2$, and
+\[
+ \widehat P_{\mathsf{let}}=\max(\widehat P_1,\widehat P_2).
+\tag{C-Let-Peak}
+\]
+$\widehat P_2$ already includes the bound value whenever it is reachable from the body environment. A liveness refinement may remove $x$ from $\Lambda$ after its last use, but only with a checked free-variable/alias certificate; otherwise the analysis retains it. Adequacy of this unrefined fallback is included in PO-LIVE and PO-COST-SOUND.
+
+A conditional composes the guard events with the event join of its branches, joins result footprints, and takes the maximum of guard and branch peaks. Array literals use the separate C-Lit finite-prefix equations in \cref{app:cost-rules}: they analyse the distinct summaries $\Phi_0,\ldots,\Phi_{m-1}$, add one reservation, one write after each successful element, no loop tests, and one seal only on full success. Indexing and length retain no new local object; returning an aggregate element uses its shape footprint, which may alias the input and is conservatively bounded by $\Lambda$.
+
+For a builder, let $B\leq N$ be the exact count expression when available and otherwise the proved upper count, let $R_N=\mathsf{region}(\tau,N)$, and let $(L_j,P_j,E_j)$ be the body summary at index $j$. Define the partial reachable capacity bound
+\[
+ A_0=R_N,
+ \qquad A_{j+1}=A_j+L_j.
+\]
+The builder summary satisfies
+\begin{align*}
+ \widehat L_{\mathsf{build}}&=A_B,\\
+ \widehat P_{\mathsf{build}}&=\max\!\left(
+   P_n,\;A_B,\;\max_{0\le j<B}P_j[\Lambda(\alpha)\mapsto A_j]
+ \right),\\
+ \widehat E_{\mathsf{build}}&=E_n\seqc_E
+   \chi_{\mathsf{reserve}}(R_N)\seqc_E
+   \bigseqc_{j=0}^{B-1}
+     \bigl(E_j\seqc_E\chi_{\mathsf{elementWrite},\tau}\bigr)
+   \seqc_E\chi_{\mathsf{seal}} .
+\tag{C-Build}
+\end{align*}
+Here $\seqc_E$ is event composition without peak, and the body transformer includes the partial builder as a live root. If the body result is scalar, every $L_j=0$, so the peak is one capacity region plus body temporaries. Cumulative reservation includes $R_N$ and every nested allocation performed by body evaluations; completed writes remain counted on an error path.
+
+For a fold, let $B$ again denote the exact count when available and the proved upper otherwise. Let $L_0$ be the successful accumulator footprint and define
+\[
+ L_{j+1}=L_b(j,L_j),\qquad 0\leq j<B,
+\]
+by instantiating the body transformer with accumulator footprint $L_j$. The fold returns $L_B$ and has peak
+\[
+ \widehat P_{\mathsf{fold}}=\max\left(
+ P_n,P_0,\max_{0\leq j<B}P_b(j,L_j)
+ \right).
+\tag{C-Fold-Peak}
+\]
+Its event summary composes count and initial costs, $B$ loop-test/body summaries, and the final loop test. This recurrence permits a body result to retain its previous accumulator; in that case $L_j$ grows and the peak reflects the retained chain. When a liveness certificate proves accumulator separation, as for the binomial row builder, the old $L_j$ is absent from $L_{j+1}$ and two scratch rows suffice.
+
+Function summary $\Phi_f(\vec n,\vec\lambda)$ is parameterised by formal exact/upper array lengths and caller-visible argument footprints. At an explicit call, actual size expressions and footprints are substituted simultaneously. Argument event summaries compose left-to-right; the callee summary is instantiated; $\chi_{\mathsf{callReturn}}$ is added; and callee-relative depth is lifted by one. Aggregate returns use caller-owned result storage in the target, but their source reachable footprint remains in $\widehat L$. The exported-entry wrapper performs only the initial depth-one lift and adds no call/return event.
+
+\subsection{Resource-soundness obligation}
+
+\begin{proofobligation}[Static scalar resource-bound soundness]
+\label{target:cost-soundness}
+Let $\vdash\Sigma\;\mathsf{wf}$ and suppose the typing, size, and analysis judgment derives $\Phi_e$. For every $\eta\models\Delta$ and conforming rooted state, if
+\[
+ \Sigma;K\vdash\langle e,\rho,\sigma\rangle\Downarrow
+ \langle r,\sigma'\rangle\mid C,
+\]
+then
+\[
+ C\costle\llbracket\mathsf{cost}(\Phi_e)\rrbracket_\eta,
+\]
+and, on success, result-reachable local bytes are at most
+$\llbracket\widehat L_e\rrbracket_\eta$.
+\end{proofobligation}
+
+The proof attempt is a simultaneous induction over typing, size, analysis, and evaluation derivations, strengthened with the result-footprint invariant.
+
+\emph{Primitives and errors.} The total $\delta_p$ table determines a unique success or declared error. Each dynamic terminal event is below its exhaustive table entry; generic strict propagation bounds precisely the evaluated prefix (PO-COST-PRIM and PO-COST-ERR).
+
+\emph{Bindings and branches.} Rooted liveness gives the premise used by C-Let-Peak; the branch selected dynamically is below the static join. Store reduction cannot increase reachable bytes.
+
+\emph{Literals.} Induct on remaining suffix length $m-j$. At prefix $j$, the fresh region and completed element graphs are conservatively bounded by $A_j$; the distinct body hypothesis for $e_j$ bounds its trace while that prefix and suffix environment are retained. Success adds exactly one write before the induction hypothesis; error stops before that write and seal; the base adds one seal. C-Lit therefore enumerates every success and error prefix without adding a loop decision (PO-COST-LIT).
+
+\emph{Builder.} Induct on the initialised prefix. At step $j$, the live partial region and retained elements are bounded by $A_j$; the body hypothesis bounds its additional objects and writes; sealing establishes result footprint $A_n$. Since $n\leq u\leq N$, the bounded maximum and sum dominate every success and early-error prefix (PO-COST-BUILD).
+
+\emph{Fold.} Induct on the executed count. The simultaneous footprint hypothesis establishes $L_{j+1}$ from $L_j$; the bounded maximum dominates both a retained accumulator chain and a certified replacement. Event sums stop dynamically on error and are intended to be dominated by the full bounded prefix (PO-COST-FOLD).
+
+\emph{Calls.} Well-founded induction on $\prec_M$ validates the stored parametric summary after simultaneous size/footprint substitution. Depth lifting accounts for one active activation; caller/callee live bytes are present in the instantiated transformer (PO-COST-CALL).
+
+For $o,a,h,r_b,w_b,q$, terminal-row induction and nonnegativity reduce every success or declared-error derivation to a finite prefix; literal, builder, and fold inductions identify which writes, seals, and loop tests are present. For $d$, a call-free entry has depth one and each explicit-call premise applies one lift. The unresolved component is $p$, together with the successful result footprint needed to compose it through calls. The exact missing lemma states that simultaneous substitution of an earlier declaration's result/retained-footprint transformer dominates the union of caller roots, aliased actual graphs, callee temporaries, and a returned aggregate at every success and error boundary. Without it, the nested-call case of PO-COST-ERR and PO-COST-CALL cannot establish the enclosing peak. This is missing proof exposition rather than a known counterexample to the corrected rules; no smaller counterexample shape is presently known. \Cref{target:cost-soundness} therefore remains open.
+
+\begin{theorem}[Finite capacity instantiation]
+\label{target:finite-capacity}
+For a closed well-formed entry point, replacing every unavailable exact or upper length by its declared capacity and evaluating the accepted resource expressions yields a finite natural number for every scalar source component.
+\end{theorem}
+
+\begin{proof}
+Proceed in declaration order. Each literal capacity is at most $2^{31}-1$ and hence finite. A resource expression for the first declaration is a finite syntax tree whose leaves are naturals or capacities; addition, nonnegative scaling, and maximum preserve finiteness, while each sum or recurrence performs at most its finite capacity many finite steps. For declaration $j$, every call summary refers only to an earlier declaration, so the induction hypothesis makes simultaneous capacity substitution finite. The entry summary is therefore finite componentwise. This result concerns definedness of the candidate expression only; it does not establish \cref{target:cost-soundness}.
+\end{proof}
+
+\subsection{Interpretation}
+
+The analysis computes finite candidate source event and scratch expressions relative to the formal object model; \cref{target:cost-soundness} is the unresolved claim that they are upper bounds. It does not bound Wasm instructions, native frame spills, cache traffic, cycles, or latency. A compiler can erase events or introduce copies, checks, and address arithmetic. Quantitative preservation therefore requires a separate target trace and lowering envelope, just as verified stack-bound work carries a quantitative property through compilation~\cite{carbonneaux2014stack}. Dynamic conformance tests may detect counterexamples and estimate tightness, but zero detected violations is not a proof of \cref{target:cost-soundness}.

@@ -1,0 +1,294 @@
+\begin{thebibliography}{35}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Albert et~al.(2020)Albert, Correas, Gordillo, Rom{\'a}n-D{\'i}ez, and
+  Rubio]{albert2020gasol}
+Elvira Albert, Jes{\'u}s Correas, Pablo Gordillo, Guillermo Rom{\'a}n-D{\'i}ez,
+  and Albert Rubio.
+\newblock {GASOL}: Gas analysis and optimization for {Ethereum} smart
+  contracts.
+\newblock In \emph{Tools and Algorithms for the Construction and Analysis of
+  Systems (TACAS 2020)}, volume 12079 of \emph{Lecture Notes in Computer
+  Science}, pages 118--125, 2020.
+\newblock \doi{10.1007/978-3-030-45237-7_7}.
+
+\bibitem[Albert et~al.(2021)Albert, Correas, Gordillo, Rom{\'a}n-D{\'i}ez, and
+  Rubio]{albert2021fumes}
+Elvira Albert, Jes{\'u}s Correas, Pablo Gordillo, Guillermo Rom{\'a}n-D{\'i}ez,
+  and Albert Rubio.
+\newblock Don't run on fumes---parametric gas bounds for smart contracts.
+\newblock \emph{Journal of Systems and Software}, 176:\penalty0 110923, 2021.
+\newblock \doi{10.1016/j.jss.2021.110923}.
+
+\bibitem[Bartoletti et~al.(2021)Bartoletti, Bracciali, Lepore, Scalas, and
+  Zunino]{bartoletti2021algorand}
+Massimo Bartoletti, Andrea Bracciali, Cristian Lepore, Alceste Scalas, and
+  Roberto Zunino.
+\newblock A formal model of {Algorand} smart contracts.
+\newblock In \emph{Financial Cryptography and Data Security}, volume 12674 of
+  \emph{Lecture Notes in Computer Science}, pages 93--114, 2021.
+\newblock \doi{10.1007/978-3-662-64322-8_5}.
+
+\bibitem[Cai et~al.(2023)Cai, Farokhnia, Goharshady, and
+  Hitarth]{cai2023asparagus}
+Zhuo Cai, Soroush Farokhnia, Amir~Kafshdar Goharshady, and S.~Hitarth.
+\newblock {Asparagus}: Automated synthesis of parametric gas upper-bounds for
+  smart contracts.
+\newblock \emph{Proceedings of the ACM on Programming Languages}, 7\penalty0
+  (OOPSLA2):\penalty0 882--911, 2023.
+\newblock \doi{10.1145/3622829}.
+
+\bibitem[Carbonneaux et~al.(2014)Carbonneaux, Hoffmann, Ramananandro, and
+  Shao]{carbonneaux2014stack}
+Quentin Carbonneaux, Jan Hoffmann, Tahina Ramananandro, and Zhong Shao.
+\newblock End-to-end verification of stack-space bounds for {C} programs.
+\newblock In \emph{Proceedings of the 35th ACM SIGPLAN Conference on
+  Programming Language Design and Implementation}, 2014.
+\newblock \doi{10.1145/2594291.2594301}.
+
+\bibitem[Carbonneaux et~al.(2015)Carbonneaux, Hoffmann, and
+  Shao]{carbonneaux2015compositional}
+Quentin Carbonneaux, Jan Hoffmann, and Zhong Shao.
+\newblock Compositional certified resource bounds.
+\newblock In \emph{Proceedings of the 36th ACM SIGPLAN Conference on
+  Programming Language Design and Implementation}, pages 467--478, 2015.
+\newblock \doi{10.1145/2737924.2737955}.
+
+\bibitem[Chen et~al.(2025)Chen, Pohjola, and Rizkallah]{chen2025cbpv}
+Zhuo~Zoey Chen, Johannes~{\AA}man Pohjola, and Christine Rizkallah.
+\newblock A verified cost model for {Call-By-Push-Value}.
+\newblock In \emph{16th International Conference on Interactive Theorem Proving
+  ({ITP} 2025)}, volume 352 of \emph{Leibniz International Proceedings in
+  Informatics}, pages 7:1--7:19, 2025.
+\newblock \doi{10.4230/LIPIcs.ITP.2025.7}.
+
+\bibitem[{\c{C}}i{\c{c}}ek et~al.(2017){\c{C}}i{\c{c}}ek, Barthe, Gaboardi,
+  Garg, and Hoffmann]{cicek2017relational}
+Ezgi {\c{C}}i{\c{c}}ek, Gilles Barthe, Marco Gaboardi, Deepak Garg, and Jan
+  Hoffmann.
+\newblock Relational cost analysis.
+\newblock In \emph{Proceedings of the 44th ACM SIGPLAN Symposium on Principles
+  of Programming Languages}, 2017.
+\newblock \doi{10.1145/3009837.3009858}.
+
+\bibitem[Das and Hoffmann(2017)]{das2017ml}
+Ankush Das and Jan Hoffmann.
+\newblock {ML} for {ML}: Learning cost semantics by experiment.
+\newblock In \emph{Tools and Algorithms for the Construction and Analysis of
+  Systems (TACAS 2017)}, volume 10205 of \emph{Lecture Notes in Computer
+  Science}, pages 190--207, 2017.
+\newblock \doi{10.1007/978-3-662-54577-5_11}.
+
+\bibitem[Das and Qadeer(2020)]{das2020exactgas}
+Ankush Das and Shaz Qadeer.
+\newblock Exact and linear-time gas-cost analysis.
+\newblock In \emph{Static Analysis (SAS 2020)}, volume 12389 of \emph{Lecture
+  Notes in Computer Science}, pages 333--356, 2020.
+\newblock \doi{10.1007/978-3-030-65474-0_15}.
+
+\bibitem[Das et~al.(2021)Das, Balzer, Hoffmann, Pfenning, and
+  Santurkar]{das2021nomos}
+Ankush Das, Stephanie Balzer, Jan Hoffmann, Frank Pfenning, and Ishani
+  Santurkar.
+\newblock Resource-aware session types for digital contracts.
+\newblock In \emph{34th IEEE Computer Security Foundations Symposium (CSF)},
+  pages 1--16, 2021.
+\newblock \doi{10.1109/CSF51468.2021.00004}.
+
+\bibitem[Haas et~al.(2017)Haas, Rossberg, Schuff, Titzer, Holman, Gohman,
+  Wagner, Zakai, and Bastien]{haas2017wasm}
+Andreas Haas, Andreas Rossberg, Derek~L. Schuff, Ben~L. Titzer, Michael Holman,
+  Dan Gohman, Luke Wagner, Alon Zakai, and JF~Bastien.
+\newblock Bringing the {Web} up to speed with {WebAssembly}.
+\newblock In \emph{Proceedings of the 38th ACM SIGPLAN Conference on
+  Programming Language Design and Implementation}, pages 185--200, 2017.
+\newblock \doi{10.1145/3062341.3062363}.
+
+\bibitem[Hoffmann and Hofmann(2010)]{hoffmann2010polynomial}
+Jan Hoffmann and Martin Hofmann.
+\newblock Amortized resource analysis with polynomial potential.
+\newblock In \emph{Programming Languages and Systems (ESOP 2010)}, volume 6012
+  of \emph{Lecture Notes in Computer Science}, pages 287--306, 2010.
+\newblock \doi{10.1007/978-3-642-11957-6_16}.
+
+\bibitem[Hoffmann et~al.(2017)Hoffmann, Das, and Weng]{hoffmann2017ocaml}
+Jan Hoffmann, Ankush Das, and Shu-Chun Weng.
+\newblock Towards automatic resource bound analysis for {OCaml}.
+\newblock In \emph{Proceedings of the 44th ACM SIGPLAN Symposium on Principles
+  of Programming Languages}, pages 359--373, 2017.
+\newblock \doi{10.1145/3009837.3009842}.
+
+\bibitem[Jangda et~al.(2019)Jangda, Powers, Berger, and
+  Guha]{jangda2019notsofast}
+Abhinav Jangda, Bobby Powers, Emery~D. Berger, and Arjun Guha.
+\newblock Not so fast: Analyzing the performance of {WebAssembly} vs. native
+  code.
+\newblock In \emph{2019 USENIX Annual Technical Conference}, pages 107--120,
+  2019.
+\newblock URL
+  \url{https://www.usenix.org/conference/atc19/presentation/jangda}.
+
+\bibitem[Kakati and Brorsson(2024)]{kakati2024crossarch}
+Sangeeta Kakati and Mats Brorsson.
+\newblock A cross-architecture evaluation of {WebAssembly} in the {Cloud--Edge
+  Continuum}.
+\newblock In \emph{2024 IEEE 24th International Symposium on Cluster, Cloud and
+  Internet Computing}, 2024.
+\newblock \doi{10.1109/CCGrid59990.2024.00046}.
+
+\bibitem[Kang et~al.(2025)Kang, Desai, Jia, and Lucia]{kang2025wami}
+Byeongjee Kang, Harsh Desai, Limin Jia, and Brandon Lucia.
+\newblock {WAMI}: Compilation to {WebAssembly} through {MLIR} without losing
+  abstraction.
+\newblock \emph{arXiv preprint arXiv:2506.16048}, 2025.
+\newblock URL \url{https://arxiv.org/abs/2506.16048}.
+
+\bibitem[Kavvos et~al.(2020)Kavvos, Morehouse, Licata, and
+  Danner]{kavvos2020recurrence}
+G.~A. Kavvos, Edward Morehouse, Daniel~R. Licata, and Norman Danner.
+\newblock Recurrence extraction for functional programs through
+  {Call-by-Push-Value}.
+\newblock \emph{Proceedings of the ACM on Programming Languages}, 4\penalty0
+  (POPL), 2020.
+\newblock \doi{10.1145/3371083}.
+
+\bibitem[Knecht and Stiller(2020)]{knecht2020scur}
+Markus Knecht and Burkhard Stiller.
+\newblock {SCUR}: Smart contracts with a static upper-bound on resource usage.
+\newblock In \emph{2020 IEEE International Conference on Trust, Security and
+  Privacy in Computing and Communications ({TrustCom})}, pages 1926--1934,
+  2020.
+\newblock \doi{10.1109/TrustCom50675.2020.00263}.
+
+\bibitem[Knoth et~al.(2020)Knoth, Wang, Reynolds, Hoffmann, and
+  Polikarpova]{knoth2020liquid}
+Tristan Knoth, Di~Wang, Adam Reynolds, Jan Hoffmann, and Nadia Polikarpova.
+\newblock Liquid resource types.
+\newblock \emph{Proceedings of the ACM on Programming Languages}, 4\penalty0
+  (ICFP), 2020.
+\newblock \doi{10.1145/3408988}.
+
+\bibitem[Leroy(2009)]{leroy2009compcert}
+Xavier Leroy.
+\newblock Formal verification of a realistic compiler.
+\newblock \emph{Communications of the ACM}, 52\penalty0 (7):\penalty0 107--115,
+  2009.
+\newblock \doi{10.1145/1538788.1538814}.
+
+\bibitem[Lopes et~al.(2021)Lopes, Lee, Hur, Liu, and Regehr]{lopes2021alive2}
+Nuno~P. Lopes, Juneyoung Lee, Chung-Kil Hur, Zhengyang Liu, and John Regehr.
+\newblock {Alive2}: Bounded translation validation for {LLVM}.
+\newblock In \emph{Proceedings of the 42nd ACM SIGPLAN International Conference
+  on Programming Language Design and Implementation}, 2021.
+\newblock \doi{10.1145/3453483.3454030}.
+
+\bibitem[Marcelino et~al.(2025)Marcelino, Krennmair, Pusztai, and
+  Nastic]{marcelino2025lumos}
+Cynthia Marcelino, Noah Krennmair, Thomas Pusztai, and Stefan Nastic.
+\newblock {Lumos}: Performance characterization of {WebAssembly} as a
+  serverless runtime in the {Edge--Cloud Continuum}.
+\newblock In \emph{Proceedings of the 15th International Conference on the
+  Internet of Things ({IoT} 2025)}, pages 113--121, 2025.
+\newblock \doi{10.1145/3770501.3770515}.
+
+\bibitem[Moron and Wallentowitz(2025)]{moron2025benchmarking}
+Konrad Moron and Stefan Wallentowitz.
+\newblock Benchmarking {WebAssembly} for embedded systems.
+\newblock \emph{ACM Transactions on Architecture and Code Optimization},
+  22\penalty0 (3):\penalty0 83:1--83:21, 2025.
+\newblock \doi{10.1145/3736169}.
+
+\bibitem[O'Connor(2017)]{oconnor2017simplicity}
+Russell O'Connor.
+\newblock Simplicity: A new language for blockchains.
+\newblock \emph{arXiv preprint arXiv:1711.03028}, 2017.
+\newblock URL \url{https://arxiv.org/abs/1711.03028}.
+
+\bibitem[Panova et~al.(2022)Panova, Volokitin, Gorshkov, and
+  Meyerov]{panova2022blackscholes}
+Elena Panova, Valentin Volokitin, Anton Gorshkov, and Iosif Meyerov.
+\newblock {Black--Scholes} option pricing on {Intel} {CPUs} and {GPUs}:
+  Implementation on {SYCL} and optimization techniques.
+\newblock \emph{arXiv preprint arXiv:2204.13740}, 2022.
+\newblock URL \url{https://arxiv.org/abs/2204.13740}.
+
+\bibitem[Reis et~al.(2020)Reis, Crocker, and de~Sousa]{reis2020tezla}
+Jo{\~a}o~Santos Reis, Paul Crocker, and Sim{\~a}o~Melo de~Sousa.
+\newblock {Tezla}, an intermediate representation for static analysis of
+  {Michelson} smart contracts.
+\newblock \emph{arXiv preprint arXiv:2005.11839}, 2020.
+\newblock URL \url{https://arxiv.org/abs/2005.11839}.
+
+\bibitem[Sergey(2022)]{sergey2022next700}
+Ilya Sergey.
+\newblock The next 700 smart contract languages.
+\newblock In \emph{Principles of Blockchain Systems}, pages 69--94. Springer,
+  2022.
+\newblock \doi{10.1007/978-3-031-01807-7_3}.
+
+\bibitem[Sergey et~al.(2019)Sergey, Nagaraj, Johannsen, Kumar, Trunov, and
+  Hao]{sergey2019scilla}
+Ilya Sergey, Vaivaswatha Nagaraj, Jacob Johannsen, Amrit Kumar, Anton Trunov,
+  and Ken Chan~Guan Hao.
+\newblock Safer smart contract programming with {Scilla}.
+\newblock \emph{Proceedings of the ACM on Programming Languages}, 3\penalty0
+  (OOPSLA), 2019.
+\newblock \doi{10.1145/3360611}.
+
+\bibitem[Sj{\"o}berg et~al.(2024)Sj{\"o}berg, Dave, Britten, Schett, Sun, Wang,
+  Anderson, Reeves, and Shao]{sjoberg2024deepsea}
+Vilhelm Sj{\"o}berg, Kinnari Dave, Daniel Britten, Maria~A. Schett, Xinyuan
+  Sun, Qinshi Wang, Sean~Noble Anderson, Steve Reeves, and Zhong Shao.
+\newblock Foundational verification of smart contracts through verified
+  compilation.
+\newblock \emph{arXiv preprint arXiv:2405.08348}, 2024.
+\newblock URL \url{https://arxiv.org/abs/2405.08348}.
+
+\bibitem[VanHattum et~al.(2024)VanHattum, Pardeshi, Fallin, Sampson, and
+  Brown]{vanhattum2024crocus}
+Alexa VanHattum, Monica Pardeshi, Chris Fallin, Adrian Sampson, and Fraser
+  Brown.
+\newblock Lightweight, modular verification for {WebAssembly}-to-native
+  instruction selection.
+\newblock In \emph{Proceedings of the 29th ACM International Conference on
+  Architectural Support for Programming Languages and Operating Systems, Volume
+  1}, 2024.
+\newblock \doi{10.1145/3617232.3624862}.
+
+\bibitem[Wallentowitz et~al.(2022)Wallentowitz, Kersting, and
+  Dumitriu]{wallentowitz2022embedded}
+Stefan Wallentowitz, Bastian Kersting, and Dan~Mihai Dumitriu.
+\newblock Potential of {WebAssembly} for embedded systems.
+\newblock In \emph{2022 11th Mediterranean Conference on Embedded Computing},
+  2022.
+\newblock \doi{10.1109/MECO55406.2022.9797106}.
+
+\bibitem[Wang et~al.(2017)Wang, Wang, and Chlipala]{wang2017timl}
+Peng Wang, Di~Wang, and Adam Chlipala.
+\newblock {TiML}: A functional language for practical complexity analysis with
+  invariants.
+\newblock \emph{Proceedings of the ACM on Programming Languages}, 1\penalty0
+  (OOPSLA), 2017.
+\newblock \doi{10.1145/3133903}.
+
+\bibitem[Watt(2018)]{watt2018mechanising}
+Conrad Watt.
+\newblock Mechanising and verifying the {WebAssembly} specification.
+\newblock In \emph{Proceedings of the 7th ACM SIGPLAN International Conference
+  on Certified Programs and Proofs}, pages 53--65, 2018.
+\newblock \doi{10.1145/3167082}.
+
+\bibitem[Watt et~al.(2021)Watt, Rao, Pichon-Pharabod, Bodin, and
+  Gardner]{watt2021two}
+Conrad Watt, Xiaojia Rao, Jean Pichon-Pharabod, Martin Bodin, and Philippa
+  Gardner.
+\newblock Two mechanisations of {WebAssembly} 1.0.
+\newblock In \emph{Formal Methods (FM 2021)}, volume 13047 of \emph{Lecture
+  Notes in Computer Science}, pages 61--79, 2021.
+\newblock \doi{10.1007/978-3-030-90870-6_4}.
+
+\end{thebibliography}

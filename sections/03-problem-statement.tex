@@ -1,0 +1,71 @@
+\section{Problem Statement and Design Requirements}
+\label{sec:problem}
+
+\subsection{Contract execution model}
+
+We model a contract invocation as a closed, first-order function
+\[
+  f : \tau_{1}\times\cdots\times\tau_{k}\rightarrow \tau_{r}
+\]
+evaluated once for an invocation input. A scalar input has a fixed representation. An aggregate input has a static capacity $N$ and a runtime length $\ell\leq N$. The host validates ABI shape, bounds, separation, and 32-bit endpoints before source evaluation. The function can read arguments and create bounded immutable local aggregates, but it cannot read a clock, global variable, file, network endpoint, random source, or persistent ledger state. It cannot call the host. Its observable result is either a value of $\tau_r$ or a declared error code.
+
+\begin{definition}[Stateless financial contract]
+A stateless financial contract is a total source evaluation on ABI-valid bounded inputs whose outcome is unique up to fresh-object renaming. Floating primitives use the functional NaN convention below, while external observations identify all NaN encodings. “Stateless” means that two invocations share no mutable contract state. Local scratch storage exists only for the duration of an invocation and is not observable after return.
+\end{definition}
+
+This use of “contract” refers to the validated input/output computation boundary, not to distributed consensus or persistent smart-contract state. The pricing and aggregation routines are numerical kernels; they become contract kernels only when embedded in this declared invocation boundary. Stateless blockchain authorisation models provide a related separation~\cite{bartoletti2021algorand}, but the selected functions compute prices, aggregates, or decisions rather than transaction validity.
+
+\subsection{Observations, errors, and numeric behaviour}
+
+The scalar types are $\Bool$, $\Ithirtytwo$, $\Isixtyfour$, and $\Fsixtyfour$. Integer addition, subtraction, and multiplication are two's-complement operations modulo $2^{32}$ or $2^{64}$. Division and remainder return a declared error on zero divisor and on the signed minimum divided by $-1$. Boolean and integer comparisons are exact.
+
+Let $q_{\mathrm{NaN}}=\mathtt{0x7ff8000000000000}$ and define $\mathsf{can}(z)=q_{\mathrm{NaN}}$ when the binary64 word $z$ encodes any NaN, and $\mathsf{can}(z)=z$ otherwise. Binary64 arithmetic uses round-to-nearest, ties-to-even and the fixed scalar Wasm operation, then applies $\mathsf{can}$; unary floating operations are canonicalised in the same way. Floating comparisons use the Wasm Boolean result. Thus the source primitive function is single-valued even for NaNs. Source literals and ABI inputs may carry any 64-bit NaN word, but a floating primitive that returns NaN returns $q_{\mathrm{NaN}}$. External observation identifies all NaN encodings; non-NaN words, including the signs of zero, must agree bitwise. The scalar core contains no transcendental or fused operation.
+
+Declared errors are $\mathsf{Bounds}$, $\mathsf{DivZero}$, $\mathsf{DivOverflow}$, and $\mathsf{InvalidABI}$. Source evaluation is left-to-right and stops at the first error. A validated well-typed program cannot produce $\mathsf{InvalidABI}$ internally; that outcome belongs to the invocation boundary. Bounds errors use status returns, not target traps. The complete primitive cases are normative in \cref{tab:primitive-complete}; no unlisted numeric operation is assumed.
+
+\subsection{Memory and trust boundaries}
+
+Source arrays are immutable values. The semantics records object graphs in an invocation-local store and defines liveness by reachability from continuations, environments, partial literal/builder constructions, accumulators, and results. Simultaneously live objects occupy distinct abstract capacity regions; unreachable objects are irrelevant modulo rooted-store equivalence. This permits a target frame slot to be reused only after a certificate proves the old object dead. No address escapes, and source programs cannot inspect addresses or partial construction storage.
+
+Cumulative reserved bytes and peak live scratch bytes are distinct. The former counts every local capacity reservation, including an object later made unreachable; the latter is the maximum capacity-region sum simultaneously reachable during evaluation. Input/output ABI regions, stacked BIR frames, and total Wasm linear memory are reported separately.
+
+The trust boundary for the preservation verification goal includes conformance of the finite-derivation checker, primitive table, ABI validator, Wasm validator/specification, and stated host assumptions. Certificate generation may use an untrusted solver, but module acceptance depends on checking a finite derivation in the rules of \cref{app:count}. The source-to-BIR and BIR-to-Wasm arguments remain proof obligations and the corresponding transformations would remain trusted until those obligations are discharged. The selected AOT runtime, native backend, operating system, and processor lie outside the source-to-Wasm relation. Verified compilation and Wasm instruction-selection work show why these components must be named~\cite{leroy2009compcert,vanhattum2024crocus}.
+
+\subsection{Meaning of predictable execution}
+
+\begin{definition}[Language-level resource predictability]
+For a well-typed program $f$ and declared input-capacity environment $\Delta$, execution is resource-predictable at the language level when (i) every admissible invocation terminates and (ii) a static expression can be evaluated under every admissible size environment to give a finite upper bound on every scalar source event component and peak-live scratch.
+\end{definition}
+
+This is the target property, not the present evidence status. \Cref{target:termination,target:finite-capacity} establish termination and finite evaluation of the candidate resource expressions, respectively; clause~(ii) remains exactly \cref{target:cost-soundness}. Until that obligation is discharged, analyser output is a finite candidate bound rather than an established upper bound. The definition also does not promise a fixed number of cycles, a deadline, or a latency distribution. Cache state, branch prediction, frequency management, runtime code generation, operating-system interference, and generated native instructions remain machine-level variables. Learned or target-specific calibration may relate abstract source events to observed time, but that relation is empirical~\cite{das2017ml}.
+
+\FloatBarrier
+\subsection{Requirements and non-goals}
+
+The requirements below are specification criteria. They do not assert completed proofs, artefacts, or measurements.
+
+\begin{table}[htbp]
+\centering
+\caption{Design requirements and their verification criteria.}
+\label{tab:requirements}
+\small
+\begin{tabularx}{\linewidth}{@{}P{0.12\linewidth}Y Y@{}}
+\toprule
+ID & Requirement & Criterion \\
+\midrule
+R1 & Total bounded evaluation & No recursion; acyclic calls; every fold/builder count has a static capacity proof. \\
+R2 & Explicit data sizes & Exact, upper, and capacity shapes cover every aggregate result and call. \\
+R3 & Pure invocation & No persistent state, external call, dynamic dispatch, nondeterministic input, or address observation. \\
+R4 & Defined numerics & Fixed-width integer and binary64 cases, errors, rounding, and NaN observation are explicit. \\
+R5 & Compositional cost & Rules distinguish operations, allocation events, cumulative reserved bytes, peak live scratch, semantic bytes, decisions, and depth. \\
+R6 & Checkable translation boundary & Typed BIR, write capabilities, liveness certificates, 32-bit layout, and a validated Wasm subset are specified. \\
+R7 & Functional preservation & Source and target return observably equivalent values or the same declared error under stated assumptions. \\
+R8 & Controlled evaluation & Matched-scalar and production-optimised comparisons cover K1--K3; the separately named explicit-SIMD matrix covers K1/K2 only, with equivalent contract boundaries. \\
+\midrule
+N1 & Not a cycle-accurate WCET model & No mapping from abstract operations to cycles is assumed. \\
+N2 & Not a blockchain protocol & Consensus, persistence, re-entrancy, networking, and asset custody are excluded. \\
+N3 & Not a general-purpose language & General recursion, dynamic allocation, closures, and unbounded containers are rejected. \\
+N4 & Not a completed verification or experiment & Open formal statements are proof obligations; all measurements are future work. \\
+\bottomrule
+\end{tabularx}
+\end{table}

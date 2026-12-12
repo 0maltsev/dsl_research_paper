@@ -1,0 +1,303 @@
+\relax 
+\providecommand\hyper@newdestlabel[2]{}
+\providecommand\HyField@AuxAddToFields[1]{}
+\providecommand\HyField@AuxAddToCoFields[2]{}
+\citation{hoffmann2017ocaml,knoth2020liquid,cai2023asparagus}
+\@writefile{toc}{\contentsline {section}{\numberline {1}Introduction}{1}{section.1}\protected@file@percent }
+\newlabel{sec:introduction}{{1}{1}{Introduction}{section.1}{}}
+\newlabel{sec:introduction@cref}{{[section][1][]1}{[1][1][]1}{}{}{}}
+\citation{haas2017wasm}
+\citation{watt2018mechanising,watt2021two}
+\citation{vanhattum2024crocus}
+\citation{knecht2020scur,cai2023asparagus,chen2025cbpv,leroy2009compcert,moron2025benchmarking}
+\@writefile{toc}{\contentsline {subsection}{\numberline {1.1}Question and positioning}{2}{subsection.1.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {1.2}Specification-level contributions}{2}{subsection.1.2}\protected@file@percent }
+\citation{oconnor2017simplicity}
+\citation{knecht2020scur}
+\citation{sergey2019scilla}
+\citation{das2021nomos}
+\citation{bartoletti2021algorand}
+\citation{sergey2022next700}
+\citation{albert2021fumes}
+\citation{albert2020gasol}
+\citation{das2020exactgas}
+\citation{cai2023asparagus}
+\citation{hoffmann2010polynomial,hoffmann2017ocaml}
+\citation{carbonneaux2015compositional}
+\citation{wang2017timl,knoth2020liquid}
+\citation{kavvos2020recurrence,cicek2017relational}
+\citation{chen2025cbpv}
+\@writefile{toc}{\contentsline {subsection}{\numberline {1.3}Organisation}{3}{subsection.1.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {2}Background and Related Work}{3}{section.2}\protected@file@percent }
+\newlabel{sec:related}{{2}{3}{Background and Related Work}{section.2}{}}
+\newlabel{sec:related@cref}{{[section][2][]2}{[1][3][]3}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.1}Restricted contract languages}{3}{subsection.2.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.2}Static resource analysis and cost models}{3}{subsection.2.2}\protected@file@percent }
+\citation{das2017ml}
+\citation{carbonneaux2014stack}
+\citation{haas2017wasm}
+\citation{watt2018mechanising,watt2021two}
+\citation{leroy2009compcert}
+\citation{sjoberg2024deepsea}
+\citation{lopes2021alive2}
+\citation{reis2020tezla,kang2025wami}
+\citation{vanhattum2024crocus}
+\citation{jangda2019notsofast}
+\citation{kakati2024crossarch}
+\citation{moron2025benchmarking}
+\citation{wallentowitz2022embedded}
+\citation{marcelino2025lumos}
+\citation{panova2022blackscholes}
+\citation{oconnor2017simplicity}
+\citation{knecht2020scur}
+\citation{das2021nomos}
+\citation{cai2023asparagus}
+\citation{chen2025cbpv}
+\citation{watt2018mechanising,watt2021two}
+\citation{leroy2009compcert,sjoberg2024deepsea}
+\citation{kang2025wami}
+\citation{jangda2019notsofast,moron2025benchmarking,marcelino2025lumos}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.3}Wasm semantics and compilation assurance}{4}{subsection.2.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.4}Wasm performance and financial kernels}{4}{subsection.2.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.5}Positioning and evidence status}{4}{subsection.2.5}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Status of representative prior contributions in the inspected sources. “Proved” and “mechanised” are used only when the cited work reports that evidence; absence refers only to the compared dimension.}}{5}{table.1}\protected@file@percent }
+\newlabel{tab:prior-status}{{1}{5}{Status of representative prior contributions in the inspected sources. “Proved” and “mechanised” are used only when the cited work reports that evidence; absence refers only to the compared dimension}{table.1}{}}
+\newlabel{tab:prior-status@cref}{{[table][1][]1}{[1][4][]5}{}{}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Current BoundFin evidence ledger. “Specified” is not used as a synonym for proved, implemented, or evaluated.}}{6}{table.2}\protected@file@percent }
+\newlabel{tab:boundfin-status}{{2}{6}{Current BoundFin evidence ledger. “Specified” is not used as a synonym for proved, implemented, or evaluated}{table.2}{}}
+\newlabel{tab:boundfin-status@cref}{{[table][2][]2}{[1][4][]6}{}{}{}}
+\citation{bartoletti2021algorand}
+\@writefile{toc}{\contentsline {section}{\numberline {3}Problem Statement and Design Requirements}{7}{section.3}\protected@file@percent }
+\newlabel{sec:problem}{{3}{7}{Problem Statement and Design Requirements}{section.3}{}}
+\newlabel{sec:problem@cref}{{[section][3][]3}{[1][7][]7}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}Contract execution model}{7}{subsection.3.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}Observations, errors, and numeric behaviour}{7}{subsection.3.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.3}Memory and trust boundaries}{7}{subsection.3.3}\protected@file@percent }
+\citation{leroy2009compcert,vanhattum2024crocus}
+\citation{das2017ml}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.4}Meaning of predictable execution}{8}{subsection.3.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.5}Requirements and non-goals}{8}{subsection.3.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {4}DSL Syntax, Types, and Size Abstraction}{8}{section.4}\protected@file@percent }
+\newlabel{sec:language}{{4}{8}{DSL Syntax, Types, and Size Abstraction}{section.4}{}}
+\newlabel{sec:language@cref}{{[section][4][]4}{[1][8][]8}{}{}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces Design requirements and their verification criteria.}}{9}{table.3}\protected@file@percent }
+\newlabel{tab:requirements}{{3}{9}{Design requirements and their verification criteria}{table.3}{}}
+\newlabel{tab:requirements@cref}{{[table][3][]3}{[1][8][]9}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Types, modules, and expressions}{10}{subsection.4.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Typing and bounded counts}{10}{subsection.4.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}Exact, upper, and capacity size information}{11}{subsection.4.3}\protected@file@percent }
+\newlabel{sec:size-analysis}{{4.3}{11}{Exact, upper, and capacity size information}{subsection.4.3}{}}
+\newlabel{sec:size-analysis@cref}{{[subsection][3][4]4.3}{[1][11][]11}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.4}Well-formedness and rejection}{12}{subsection.4.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.5}Termination and zero-allocation subset}{12}{subsection.4.5}\protected@file@percent }
+\newlabel{target:termination}{{4.1}{12}{Termination of the source calculus}{definition.4.1}{}}
+\newlabel{target:termination@cref}{{[definition][1][4]4.1}{[1][12][]12}{}{}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {5}Operational Semantics and Source Liveness}{13}{section.5}\protected@file@percent }
+\newlabel{sec:operational}{{5}{13}{Operational Semantics and Source Liveness}{section.5}{}}
+\newlabel{sec:operational@cref}{{[section][5][]5}{[1][13][]13}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.1}Values, stores, and reachability}{13}{subsection.5.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.2}Rooted big-step judgment}{13}{subsection.5.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.3}Array literals}{14}{subsection.5.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.4}Bounded numeric folds}{14}{subsection.5.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.5}Immutable bounded builders}{15}{subsection.5.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.6}Calls and result stores}{15}{subsection.5.6}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.7}Metatheoretic status}{15}{subsection.5.7}\protected@file@percent }
+\newlabel{target:determinism}{{5.1}{15}{Determinism modulo rooted-store isomorphism}{definition.5.1}{}}
+\newlabel{target:determinism@cref}{{[definition][1][5]5.1}{[1][15][]15}{}{}{}}
+\@writefile{toc}{\contentsline {paragraph}{Alias-overcount lemma.}{16}{section*.12}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Declared-root closure lemma.}{16}{section*.13}\protected@file@percent }
+\newlabel{target:type-size-preservation}{{5.2}{17}{Type, size, and rooted-store preservation}{definition.5.2}{}}
+\newlabel{target:type-size-preservation@cref}{{[definition][2][5]5.2}{[1][17][]17}{}{}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {6}Scalar Cost Semantics and Static Resource Analysis}{17}{section.6}\protected@file@percent }
+\newlabel{sec:cost}{{6}{17}{Scalar Cost Semantics and Static Resource Analysis}{section.6}{}}
+\newlabel{sec:cost@cref}{{[section][6][]6}{[1][17][]17}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {6.1}Dynamic source cost}{17}{subsection.6.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {6.2}Symbolic size and footprint summaries}{18}{subsection.6.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {6.3}Composition rules}{18}{subsection.6.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {6.4}Resource-soundness obligation}{20}{subsection.6.4}\protected@file@percent }
+\newlabel{target:cost-soundness}{{6.1}{20}{Static scalar resource-bound soundness}{definition.6.1}{}}
+\newlabel{target:cost-soundness@cref}{{[definition][1][6]6.1}{[1][19][]20}{}{}{}}
+\newlabel{target:finite-capacity}{{6.2}{20}{Finite capacity instantiation}{definition.6.2}{}}
+\newlabel{target:finite-capacity@cref}{{[definition][2][6]6.2}{[1][20][]20}{}{}{}}
+\citation{carbonneaux2014stack}
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Specification and assurance boundaries. Double solid borders denote statically checked artefacts, dashed borders denote open proof obligations, and single solid borders denote representations, transformations, or trusted stages. The separate SIMD path is named explicitly; no distinction depends on colour.}}{21}{figure.1}\protected@file@percent }
+\newlabel{fig:pipeline}{{1}{21}{Specification and assurance boundaries. Double solid borders denote statically checked artefacts, dashed borders denote open proof obligations, and single solid borders denote representations, transformations, or trusted stages. The separate SIMD path is named explicitly; no distinction depends on colour}{figure.1}{}}
+\newlabel{fig:pipeline@cref}{{[figure][1][]1}{[1][21][]21}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {6.5}Interpretation}{21}{subsection.6.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {7}AOT-Wasm Translation Specification}{21}{section.7}\protected@file@percent }
+\newlabel{sec:compiler}{{7}{21}{AOT-Wasm Translation Specification}{section.7}{}}
+\newlabel{sec:compiler@cref}{{[section][7][]7}{[1][21][]21}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.1}Front end and normalisation}{21}{subsection.7.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.2}BIR states and well-formedness}{22}{subsection.7.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.3}Liveness, frames, and reuse}{22}{subsection.7.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.4}Lowering obligations}{23}{subsection.7.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.5}Wasm memory and ABI admissibility}{23}{subsection.7.5}\protected@file@percent }
+\newlabel{sec:compiler-memory}{{7.5}{23}{Wasm memory and ABI admissibility}{subsection.7.5}{}}
+\newlabel{sec:compiler-memory@cref}{{[subsection][5][7]7.5}{[1][23][]23}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.6}Control and numeric lowering}{24}{subsection.7.6}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {7.7}AOT and target SIMD}{24}{subsection.7.7}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {8}Semantics-Preservation Verification Goals}{24}{section.8}\protected@file@percent }
+\newlabel{sec:preservation}{{8}{24}{Semantics-Preservation Verification Goals}{section.8}{}}
+\newlabel{sec:preservation@cref}{{[section][8][]8}{[1][24][]24}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {8.1}Observations and failure classes}{24}{subsection.8.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {8.2}Source--BIR and BIR--Wasm state relations}{25}{subsection.8.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {8.3}Open simulation and representation obligations}{25}{subsection.8.3}\protected@file@percent }
+\newlabel{target:normalization}{{8.1}{25}{PO-NORM: normalisation}{definition.8.1}{}}
+\newlabel{target:normalization@cref}{{[definition][1][8]8.1}{[1][25][]25}{}{}{}}
+\newlabel{target:expr-lowering}{{8.2}{25}{PO-SI-EXPR: source-to-BIR simulation}{definition.8.2}{}}
+\newlabel{target:expr-lowering@cref}{{[definition][2][8]8.2}{[1][25][]25}{}{}{}}
+\citation{haas2017wasm,watt2018mechanising,watt2021two}
+\citation{leroy2009compcert,vanhattum2024crocus}
+\citation{lopes2021alive2}
+\newlabel{target:memory-representation}{{8.3}{26}{PO-MEM: representation, death, and reuse}{definition.8.3}{}}
+\newlabel{target:memory-representation@cref}{{[definition][3][8]8.3}{[1][26][]26}{}{}{}}
+\newlabel{target:control-lowering}{{8.4}{26}{PO-CTRL: bounded control}{definition.8.4}{}}
+\newlabel{target:control-lowering@cref}{{[definition][4][8]8.4}{[1][26][]26}{}{}{}}
+\newlabel{target:ir-wasm}{{8.5}{26}{PO-IW: BIR-to-Wasm simulation}{definition.8.5}{}}
+\newlabel{target:ir-wasm@cref}{{[definition][5][8]8.5}{[1][26][]26}{}{}{}}
+\newlabel{target:fault-exclusion}{{8.6}{26}{PO-NOFAULT: target-fault exclusion}{definition.8.6}{}}
+\newlabel{target:fault-exclusion@cref}{{[definition][6][8]8.6}{[1][26][]26}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {8.4}End-to-end verification goal}{26}{subsection.8.4}\protected@file@percent }
+\newlabel{target:semantics-preservation}{{8.7}{26}{PO-SEM-PRES: source-to-Wasm observable preservation}{definition.8.7}{}}
+\newlabel{target:semantics-preservation@cref}{{[definition][7][8]8.7}{[1][26][]26}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {8.5}Target-event envelope}{27}{subsection.8.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {9}Experimental Methodology}{27}{section.9}\protected@file@percent }
+\newlabel{sec:methodology}{{9}{27}{Experimental Methodology}{section.9}{}}
+\newlabel{sec:methodology@cref}{{[section][9][]9}{[1][27][]27}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {9.1}Questions, correctness gates, and estimands}{27}{subsection.9.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {9.2}Three non-pooled build matrices}{29}{subsection.9.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Matched scalar (MS).}{29}{section*.22}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Production-optimised (PO).}{29}{section*.23}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Explicit SIMD.}{29}{section*.24}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {9.3}Kernels and bounded workloads}{29}{subsection.9.3}\protected@file@percent }
+\newlabel{sec:kernels}{{9.3}{29}{Kernels and bounded workloads}{subsection.9.3}{}}
+\newlabel{sec:kernels@cref}{{[subsection][3][9]9.3}{[1][29][]29}{}{}{}}
+\@writefile{toc}{\contentsline {paragraph}{K1: bounded European binomial valuation.}{29}{section*.25}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{K2: portfolio mark-to-market.}{31}{section*.26}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{K3: order admission and fee aggregation.}{31}{section*.27}\protected@file@percent }
+\citation{marcelino2025lumos}
+\@writefile{toc}{\contentsline {subsection}{\numberline {9.4}Correctness and bound validation}{32}{subsection.9.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {9.5}Machine controls and invocation decomposition}{32}{subsection.9.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {9.6}Replication, timing, and tail eligibility}{33}{subsection.9.6}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {9.7}Metrics and statistical analysis}{33}{subsection.9.7}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces Predeclared evidence categories. Empirical outcomes do not discharge a proof obligation.}}{34}{table.4}\protected@file@percent }
+\newlabel{tab:hypothesis-criteria}{{4}{34}{Predeclared evidence categories. Empirical outcomes do not discharge a proof obligation}{table.4}{}}
+\newlabel{tab:hypothesis-criteria@cref}{{[table][4][]4}{[1][34][]34}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {9.8}Generated code, artefacts, and threats}{35}{subsection.9.8}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {10}Results}{35}{section.10}\protected@file@percent }
+\newlabel{sec:results}{{10}{35}{Results}{section.10}{}}
+\newlabel{sec:results@cref}{{[section][10][]10}{[1][35][]35}{}{}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {11}Discussion}{35}{section.11}\protected@file@percent }
+\newlabel{sec:discussion}{{11}{35}{Discussion}{section.11}{}}
+\newlabel{sec:discussion@cref}{{[section][11][]11}{[1][35][]35}{}{}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {12}Threats to Validity}{35}{section.12}\protected@file@percent }
+\newlabel{sec:result-threats}{{12}{35}{Threats to Validity}{section.12}{}}
+\newlabel{sec:result-threats@cref}{{[section][12][]12}{[1][35][]35}{}{}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {13}Conclusion}{36}{section.13}\protected@file@percent }
+\newlabel{sec:conclusion}{{13}{36}{Conclusion}{section.13}{}}
+\newlabel{sec:conclusion@cref}{{[section][13][]13}{[1][35][]36}{}{}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {A}Source Calculus and Static Judgments}{36}{appendix.A}\protected@file@percent }
+\newlabel{app:formal}{{A}{36}{Source Calculus and Static Judgments}{appendix.A}{}}
+\newlabel{app:formal@cref}{{[section][1][]A}{[1][36][]36}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {A.1}Lexical and abstract syntax}{36}{subsection.A.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {A.2}Values, stores, results, and observations}{36}{subsection.A.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {A.3}Primitive function}{37}{subsection.A.3}\protected@file@percent }
+\newlabel{app:primitives}{{A.3}{37}{Primitive function}{subsection.A.3}{}}
+\newlabel{app:primitives@cref}{{[subsection][3][1]A.3}{[1][37][]37}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {A.4}Count expressions, certificates, and refinement rules}{37}{subsection.A.4}\protected@file@percent }
+\newlabel{app:count}{{A.4}{37}{Count expressions, certificates, and refinement rules}{subsection.A.4}{}}
+\newlabel{app:count@cref}{{[subsection][4][1]A.4}{[1][37][]37}{}{}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {5}{\ignorespaces Scalar primitive signatures and functional source semantics. The metavariable $w$ ranges over 32 and 64. Floating arithmetic first applies the fixed scalar Wasm operation and then $\mathsf  {can}$.}}{38}{table.5}\protected@file@percent }
+\newlabel{tab:primitive-complete}{{5}{38}{Scalar primitive signatures and functional source semantics. The metavariable $w$ ranges over 32 and 64. Floating arithmetic first applies the fixed scalar Wasm operation and then $\mathsf {can}$}{table.5}{}}
+\newlabel{tab:primitive-complete@cref}{{[table][5][]5}{[1][37][]38}{}{}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {6}{\ignorespaces Accepted count-refinement fragment. Every displayed entailment is a checked certificate.}}{38}{table.6}\protected@file@percent }
+\newlabel{tab:count-rules}{{6}{38}{Accepted count-refinement fragment. Every displayed entailment is a checked certificate}{table.6}{}}
+\newlabel{tab:count-rules@cref}{{[table][6][]6}{[1][37][]38}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {A.5}Typing and size judgments}{39}{subsection.A.5}\protected@file@percent }
+\newlabel{app:typing-size}{{A.5}{39}{Typing and size judgments}{subsection.A.5}{}}
+\newlabel{app:typing-size@cref}{{[subsection][5][1]A.5}{[1][37][]39}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {A.6}Evaluation, errors, and auxiliary relations}{39}{subsection.A.6}\protected@file@percent }
+\newlabel{app:evaluation}{{A.6}{39}{Evaluation, errors, and auxiliary relations}{subsection.A.6}{}}
+\newlabel{app:evaluation@cref}{{[subsection][6][1]A.6}{[1][39][]39}{}{}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {7}{\ignorespaces Typing rules for every source expression form.}}{40}{table.7}\protected@file@percent }
+\newlabel{tab:typing-rules}{{7}{40}{Typing rules for every source expression form}{table.7}{}}
+\newlabel{tab:typing-rules@cref}{{[table][7][]7}{[1][37][]40}{}{}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {8}{\ignorespaces Result-size equations. “Scalar/count” means scalar shape plus the separate refinement in \cref  {tab:count-rules}.}}{40}{table.8}\protected@file@percent }
+\newlabel{tab:size-rules}{{8}{40}{Result-size equations. “Scalar/count” means scalar shape plus the separate refinement in \cref {tab:count-rules}}{table.8}{}}
+\newlabel{tab:size-rules@cref}{{[table][8][]8}{[1][39][]40}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {A.7}Dynamic events and static resource equations}{43}{subsection.A.7}\protected@file@percent }
+\newlabel{app:cost-rules}{{A.7}{43}{Dynamic events and static resource equations}{subsection.A.7}{}}
+\newlabel{app:cost-rules@cref}{{[subsection][7][1]A.7}{[1][43][]43}{}{}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {9}{\ignorespaces Index of expression-specific normative evaluation constructors.}}{44}{table.9}\protected@file@percent }
+\newlabel{tab:evaluation-rules}{{9}{44}{Index of expression-specific normative evaluation constructors}{table.9}{}}
+\newlabel{tab:evaluation-rules@cref}{{[table][9][]9}{[1][41][]44}{}{}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {10}{\ignorespaces Terminal dynamic event components. Active depth is supplied structurally rather than by these rows.}}{44}{table.10}\protected@file@percent }
+\newlabel{tab:construct-costs}{{10}{44}{Terminal dynamic event components. Active depth is supplied structurally rather than by these rows}{table.10}{}}
+\newlabel{tab:construct-costs@cref}{{[table][10][]10}{[1][43][]44}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {A.8}Layout admissibility}{45}{subsection.A.8}\protected@file@percent }
+\newlabel{app:layout}{{A.8}{45}{Layout admissibility}{subsection.A.8}{}}
+\newlabel{app:layout@cref}{{[subsection][8][1]A.8}{[1][45][]45}{}{}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {B}BIR Machine, Liveness Certificates, and Lowering}{45}{appendix.B}\protected@file@percent }
+\newlabel{app:bir}{{B}{45}{BIR Machine, Liveness Certificates, and Lowering}{appendix.B}{}}
+\newlabel{app:bir@cref}{{[section][2][]B}{[1][45][]45}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {B.1}BIR syntax and configurations}{46}{subsection.B.1}\protected@file@percent }
+\newlabel{app:bir-machine}{{B.1}{46}{BIR syntax and configurations}{subsection.B.1}{}}
+\newlabel{app:bir-machine@cref}{{[subsection][1][2]B.1}{[1][45][]46}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {B.2}BIR validation}{46}{subsection.B.2}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {11}{\ignorespaces Total BIR premise-to-fault map. A primitive's declared arithmetic error takes its declared error edge and is not a BIR fault.}}{47}{table.11}\protected@file@percent }
+\newlabel{tab:bir-faults}{{11}{47}{Total BIR premise-to-fault map. A primitive's declared arithmetic error takes its declared error edge and is not a BIR fault}{table.11}{}}
+\newlabel{tab:bir-faults@cref}{{[table][11][]11}{[1][46][]47}{}{}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {12}{\ignorespaces BIR transition rules. Advancing changes $k$ to $k+1$; entering a block binds its arguments simultaneously and sets $k=0$.}}{48}{table.12}\protected@file@percent }
+\newlabel{tab:bir-steps}{{12}{48}{BIR transition rules. Advancing changes $k$ to $k+1$; entering a block binds its arguments simultaneously and sets $k=0$}{table.12}{}}
+\newlabel{tab:bir-steps@cref}{{[table][12][]12}{[1][46][]48}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {B.3}Liveness and slot-colouring certificates}{49}{subsection.B.3}\protected@file@percent }
+\newlabel{app:bir-live}{{B.3}{49}{Liveness and slot-colouring certificates}{subsection.B.3}{}}
+\newlabel{app:bir-live@cref}{{[subsection][3][2]B.3}{[1][49][]49}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {B.4}Source-to-BIR graph constructors}{49}{subsection.B.4}\protected@file@percent }
+\newlabel{app:lowering}{{B.4}{49}{Source-to-BIR graph constructors}{subsection.B.4}{}}
+\newlabel{app:lowering@cref}{{[subsection][4][2]B.4}{[1][49][]49}{}{}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {13}{\ignorespaces Source-to-BIR constructors. $\mathsf  {SeqG}$ is left-to-right typed composition with all error labels shared.}}{50}{table.13}\protected@file@percent }
+\newlabel{tab:lowering-complete}{{13}{50}{Source-to-BIR constructors. $\mathsf {SeqG}$ is left-to-right typed composition with all error labels shared}{table.13}{}}
+\newlabel{tab:lowering-complete@cref}{{[table][13][]13}{[1][49][]50}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {B.5}BIR-to-Wasm constructors}{51}{subsection.B.5}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {14}{\ignorespaces BIR-to-Wasm mathematical constructors for the supported subset.}}{52}{table.14}\protected@file@percent }
+\newlabel{tab:wasm-lowering}{{14}{52}{BIR-to-Wasm mathematical constructors for the supported subset}{table.14}{}}
+\newlabel{tab:wasm-lowering@cref}{{[table][14][]14}{[1][51][]52}{}{}{}}
+\bibstyle{plainnat}
+\bibdata{references}
+\bibcite{albert2020gasol}{{1}{2020}{{Albert et~al.}}{{Albert, Correas, Gordillo, Rom{\'a}n-D{\'i}ez, and Rubio}}}
+\bibcite{albert2021fumes}{{2}{2021}{{Albert et~al.}}{{Albert, Correas, Gordillo, Rom{\'a}n-D{\'i}ez, and Rubio}}}
+\bibcite{bartoletti2021algorand}{{3}{2021}{{Bartoletti et~al.}}{{Bartoletti, Bracciali, Lepore, Scalas, and Zunino}}}
+\bibcite{cai2023asparagus}{{4}{2023}{{Cai et~al.}}{{Cai, Farokhnia, Goharshady, and Hitarth}}}
+\bibcite{carbonneaux2014stack}{{5}{2014}{{Carbonneaux et~al.}}{{Carbonneaux, Hoffmann, Ramananandro, and Shao}}}
+\bibcite{carbonneaux2015compositional}{{6}{2015}{{Carbonneaux et~al.}}{{Carbonneaux, Hoffmann, and Shao}}}
+\bibcite{chen2025cbpv}{{7}{2025}{{Chen et~al.}}{{Chen, Pohjola, and Rizkallah}}}
+\bibcite{cicek2017relational}{{8}{2017}{{{\c {C}}i{\c {c}}ek et~al.}}{{{\c {C}}i{\c {c}}ek, Barthe, Gaboardi, Garg, and Hoffmann}}}
+\bibcite{das2017ml}{{9}{2017}{{Das and Hoffmann}}{{}}}
+\bibcite{das2020exactgas}{{10}{2020}{{Das and Qadeer}}{{}}}
+\bibcite{das2021nomos}{{11}{2021}{{Das et~al.}}{{Das, Balzer, Hoffmann, Pfenning, and Santurkar}}}
+\bibcite{haas2017wasm}{{12}{2017}{{Haas et~al.}}{{Haas, Rossberg, Schuff, Titzer, Holman, Gohman, Wagner, Zakai, and Bastien}}}
+\bibcite{hoffmann2010polynomial}{{13}{2010}{{Hoffmann and Hofmann}}{{}}}
+\bibcite{hoffmann2017ocaml}{{14}{2017}{{Hoffmann et~al.}}{{Hoffmann, Das, and Weng}}}
+\bibcite{jangda2019notsofast}{{15}{2019}{{Jangda et~al.}}{{Jangda, Powers, Berger, and Guha}}}
+\bibcite{kakati2024crossarch}{{16}{2024}{{Kakati and Brorsson}}{{}}}
+\bibcite{kang2025wami}{{17}{2025}{{Kang et~al.}}{{Kang, Desai, Jia, and Lucia}}}
+\bibcite{kavvos2020recurrence}{{18}{2020}{{Kavvos et~al.}}{{Kavvos, Morehouse, Licata, and Danner}}}
+\bibcite{knecht2020scur}{{19}{2020}{{Knecht and Stiller}}{{}}}
+\bibcite{knoth2020liquid}{{20}{2020}{{Knoth et~al.}}{{Knoth, Wang, Reynolds, Hoffmann, and Polikarpova}}}
+\bibcite{leroy2009compcert}{{21}{2009}{{Leroy}}{{}}}
+\bibcite{lopes2021alive2}{{22}{2021}{{Lopes et~al.}}{{Lopes, Lee, Hur, Liu, and Regehr}}}
+\bibcite{marcelino2025lumos}{{23}{2025}{{Marcelino et~al.}}{{Marcelino, Krennmair, Pusztai, and Nastic}}}
+\bibcite{moron2025benchmarking}{{24}{2025}{{Moron and Wallentowitz}}{{}}}
+\bibcite{oconnor2017simplicity}{{25}{2017}{{O'Connor}}{{}}}
+\bibcite{panova2022blackscholes}{{26}{2022}{{Panova et~al.}}{{Panova, Volokitin, Gorshkov, and Meyerov}}}
+\bibcite{reis2020tezla}{{27}{2020}{{Reis et~al.}}{{Reis, Crocker, and de~Sousa}}}
+\bibcite{sergey2022next700}{{28}{2022}{{Sergey}}{{}}}
+\bibcite{sergey2019scilla}{{29}{2019}{{Sergey et~al.}}{{Sergey, Nagaraj, Johannsen, Kumar, Trunov, and Hao}}}
+\bibcite{sjoberg2024deepsea}{{30}{2024}{{Sj{\"o}berg et~al.}}{{Sj{\"o}berg, Dave, Britten, Schett, Sun, Wang, Anderson, Reeves, and Shao}}}
+\bibcite{vanhattum2024crocus}{{31}{2024}{{VanHattum et~al.}}{{VanHattum, Pardeshi, Fallin, Sampson, and Brown}}}
+\bibcite{wallentowitz2022embedded}{{32}{2022}{{Wallentowitz et~al.}}{{Wallentowitz, Kersting, and Dumitriu}}}
+\bibcite{wang2017timl}{{33}{2017}{{Wang et~al.}}{{Wang, Wang, and Chlipala}}}
+\bibcite{watt2018mechanising}{{34}{2018}{{Watt}}{{}}}
+\bibcite{watt2021two}{{35}{2021}{{Watt et~al.}}{{Watt, Rao, Pichon-Pharabod, Bodin, and Gardner}}}
+\gdef \@abspage@last{55}

@@ -1,0 +1,140 @@
+\section{DSL Syntax, Types, and Size Abstraction}
+\label{sec:language}
+
+\Lang{} is a first-order call-by-value expression language. Its core contains no implicit iteration or allocation: the only iterative constructs expose both a runtime count and a compile-time capacity. The normative lexical, abstract-syntax, typing, size, evaluation, and cost judgments are collected in \cref{app:formal}; this section introduces their design.
+
+\subsection{Types, modules, and expressions}
+
+Let $N\in\mathbb{N}$ be a literal capacity satisfying $0\leq N\leq N_{\max}=2^{31}-1$. Scalar and aggregate types are
+\[
+ b ::= \Bool\mid\Ithirtytwo\mid\Isixtyfour\mid\Fsixtyfour,
+ \qquad
+ \tau ::= b\mid \tau_1\times\cdots\times\tau_k
+              \mid \arr\langle\tau,N\rangle .
+\]
+An array value has a runtime length $\ell\leq N$ and immutable logical elements. Products have fixed arity. The core expression grammar is
+\begin{align*}
+e ::= {}&x\mid c\mid p(e_1,\ldots,e_k)
+ \mid \mathbf{let}\;x=e_1\;\mathbf{in}\;e_2
+ \mid \mathbf{if}\;e_c\;\mathbf{then}\;e_t\;\mathbf{else}\;e_f\\
+&\mid (e_1,\ldots,e_k)\mid\pi_j(e)
+ \mid [e_0,\ldots,e_{m-1}]_N
+ \mid \mathsf{len}(e)\mid e_a[e_i]
+ \mid f(e_1,\ldots,e_k)\\
+&\mid \mathbf{fold}_{N}(e_n;\,i,x;\,e_0;\,e_b)
+ \mid \mathbf{build}_{N}(e_n;\,i.e_b).
+\end{align*}
+Primitive $p$ ranges exactly over the scalar table in \cref{tab:primitive-complete}. A literal $[e_0,\ldots,e_{m-1}]_N$ contains $m$ distinct expression occurrences and evaluates that finite vector once from left to right. It is not syntactic sugar for a builder. The numeric fold first evaluates count $e_n$ and initial accumulator $e_0$, then evaluates $e_b$ exactly $n$ times in increasing index order with $i\in[0,n)$ and $x$ bound to the previous accumulator. The builder evaluates the single indexed body $e_b$ once for each $i\in[0,n)$ and returns a fresh immutable $\arr\langle\tau,N\rangle$ of length $n$. Both iterative constructs require a static derivation of $0\leq n\leq N$; neither silently clamps an invalid count.
+
+A module $M$ is an ordered list of declarations
+\[
+ f(x_1{:}\tau_1,\ldots,x_k{:}\tau_k):\tau_r=e
+\]
+and one exported entry point. We write $f\prec_M g$ exactly when declaration $f$ occurs strictly before declaration $g$. The body of $g$ may call only $f$ with $f\prec_M g$; hence the call graph is acyclic. There is no \texttt{while}, unrestricted \texttt{for}, recursion, higher-order value, dynamic dispatch, exception handler, implicit heap allocation, mutation, or external call.
+
+\subsection{Typing and bounded counts}
+
+Size terms and upper-bound terms are
+\[
+ t::=n\mid\xi\mid t+t\mid k t,
+ \qquad u::=t\mid\max(u,u),
+ \quad n,k\in\mathbb N,
+\]
+where $\xi$ ranges over ABI lengths, count results, and bound indices. A constraint is $t=t$, $t\leq t$, or a finite conjunction of constraints; $\Delta$ is a finite set of them. A size environment $\eta:\mathsf{fv}(\Delta)\to\mathbb N$ extends homomorphically to $t$ and $u$, and $\eta\models\Delta$ has its usual mathematical-integer meaning. Judgment $\Delta\vdash_{\mathsf{cert}}\phi$ means that a finite derivation of $\phi$ has been checked using assumption, constant normalisation, equality substitution, transitivity, addition, nonnegative scaling, and the introduction/elimination rules for $\max$. Certificate checking is structural and terminates; certificate generation, including any SMT solver, is outside the trusted checker. A true formula for which no accepted certificate is supplied is conservatively rejected. The rule set and its soundness lemma are in \cref{app:count}.
+
+The judgment $\Sigma;\Delta;\Gamma\vdash e:\tau$ uses function summaries $\Sigma$, the constraints $\Delta$, and variable types $\Gamma$. The auxiliary judgment
+\[
+ \Sigma;\Delta;\Gamma\vdash_{\mathrm{cnt}}e
+ \Rightarrow(\lambda_n,u_n;\nu_n)
+\]
+types $e$ as $\Ithirtytwo$, names its nonnegative signed interpretation $\nu_n$, and establishes $0\leq\nu_n\leq u_n\leq2^{31}-1$. Its exact component $\lambda_n$ is either a term $s_n$, with a checked derivation of $\nu_n=s_n$, or $\star$. Constants, ABI length symbols, $\mathsf{len}$, bound indices, conditionals, checked addition/subtraction, and calls have the rules in \cref{app:count}. Addition or subtraction may enter the count fragment only when its certificate proves the corresponding mathematical result is in $[0,2^{31}-1]$; modular wrap is therefore never used as size arithmetic. A count is admissible for capacity $N$ only when $\Delta\vdash_{\mathsf{cert}}u_n\leq N$. Put $\Delta_n=\Delta\cup\{0\leq\nu_n\leq u_n\leq N\}$ and additionally $\nu_n=s_n$ when $\lambda_n=s_n$. The two bounded rules are
+\begin{gather*}
+\frac{\begin{array}{c}
+ \Sigma;\Delta;\Gamma\vdash_{\mathrm{cnt}}e_n
+     \Rightarrow(\lambda_n,u_n;\nu_n)\quad
+ \Delta\vdash_{\mathsf{cert}} u_n\leq N\quad
+ \Sigma;\Delta;\Gamma\vdash e_0:\tau_x\\
+ \Sigma;\Delta_n,0\leq i<\nu_n;\Gamma,i{:}\mathsf{idx}(N),x{:}\tau_x
+   \vdash e_b:\tau_x
+\end{array}}
+{\Sigma;\Delta;\Gamma\vdash
+ \mathbf{fold}_{N}(e_n;i,x;e_0;e_b):\tau_x}
+\tag{T-Fold}
+\\[1ex]
+\frac{\begin{array}{c}
+ \Sigma;\Delta;\Gamma\vdash_{\mathrm{cnt}}e_n
+     \Rightarrow(\lambda_n,u_n;\nu_n)\quad
+ \Delta\vdash_{\mathsf{cert}} u_n\leq N\\
+ \Sigma;\Delta_n,0\leq i<\nu_n;\Gamma,i{:}\mathsf{idx}(N)\vdash e_b:\tau
+\end{array}}
+{\Sigma;\Delta;\Gamma\vdash
+ \mathbf{build}_{N}(e_n;i.e_b):\arr\langle\tau,N\rangle .}
+\tag{T-Build}
+\end{gather*}
+General $\Ithirtytwo$ expressions are not accepted as counts merely because their machine type is correct. Exactness improves parametric reporting but is not required when a conservative upper term is certified. Inside either body, $\mathsf{idx}(N)$ carries $0\leq i<\nu_n\leq u_n\leq N$ and is not an ABI type. An access justified by these facts may omit a dynamic check only after the same certificate is attached to the lowering; other indexing remains checked.
+
+The call rule uses the declared order without reversing its meaning:
+\[
+\frac{\Sigma(f)=(\vec\tau\to\tau,K_f,\Phi_f)\quad
+      \Sigma;\Delta;\Gamma\vdash\vec e:\vec\tau\quad f\prec_M g}
+     {\Sigma,g;\Delta;\Gamma\vdash f(\vec e):\tau}.
+\tag{T-Call}
+\]
+$K_f$ is the result-size transformer and $\Phi_f$ is the cost/footprint transformer defined below and in \cref{sec:cost}. All other typing rules are given in \cref{app:typing-size}.
+
+\subsection{Exact, upper, and capacity size information}
+\label{sec:size-analysis}
+
+A capacity alone is insufficient for a parametric cost. Size shapes are therefore
+\[
+ \kappa ::= \mathsf{scalar}\mid
+   \mathsf{prod}(\kappa_1,\ldots,\kappa_k)\mid
+   \mathsf{array}(\lambda,u,N;\bar\kappa),
+\]
+where $\lambda$ is either an exact symbolic length $s$ or $\star$ (not known exactly), $u$ is a proved symbolic upper length, $N$ is the declared capacity, and $\bar\kappa$ conservatively joins the shapes of every logical element. A valid shape satisfies $\Delta\models 0\leq s\leq u\leq N$ when $\lambda=s$, and $\Delta\models0\leq u\leq N$ when $\lambda=\star$. Function $\mathsf{capshape}(\tau)$ recursively replaces every array length in a type by its capacity and supplies a finite fallback for nested aggregate elements. The separate judgment
+\[
+ \Sigma;\Delta;\Gamma\vdash_{\mathrm{sz}} e\Rightarrow\kappa
+\]
+does not allocate or evaluate $e$; it summarises result sizes.
+
+ABI array argument $x{:}\arr\langle\tau,N\rangle$ receives a fresh formal length $n_x$ under $0\leq n_x\leq N$. Its shape is
+\[
+ \mathsf{array}(n_x,n_x,N;\mathsf{capshape}(\tau)).
+\]
+A literal of $m$ elements joins its element shapes into $\bar\kappa$. A builder has
+\[
+ \mathsf{array}\left(\lambda_n,u_n,N;
+   \bigsqcup_{0\leq i<u_n}\kappa_b(i)\right);
+\]
+hence an upper-only count yields exact component $\star$ rather than being misreported as exact. A conditional preserves an exact length only when both branches establish the same expression; otherwise it has exact component $\star$ and upper component $\max(u_t,u_f)$, and it joins element summaries recursively. Products retain component shapes, projection selects one, and indexing returns the array's element summary. A \texttt{let} substitutes the shape of its bound expression into the body judgment.
+
+For a function with formal array lengths $\vec n$, $K_f(\vec n)$ is checked with the body and stored in $\Sigma$. At a call, exact or upper actual length expressions are substituted simultaneously into $K_f$; nested calls therefore do not invent fresh unrelated lengths. If an exact actual is unavailable, upper substitution yields a conservative $\star$ result. This distinction is retained in reports: $B(\vec n)$ is a parametric bound, $B(\vec u)$ is a conservative symbolic upper bound, and $B(\vec N)$ is the capacity-only bound. The full rules, including products containing arrays, appear in \cref{tab:size-rules}.
+
+\subsection{Well-formedness and rejection}
+
+Judgment $\vdash M\;\mathsf{wf}$ requires unique declarations, complete primitive signatures, a well-typed body and size transformer for every declaration, calls respecting $\prec_M$, finite representation shapes, and the module-memory admissibility predicate of \cref{sec:compiler-memory}. A conforming front end rejects, with a stable category:
+\begin{itemize}[leftmargin=*]
+ \item unsupported syntax or primitive names;
+ \item type, arity, projection, or branch-result mismatches;
+ \item nonliteral, negative, or excessive capacities and any representation whose checked layout exceeds the 32-bit target limit;
+ \item a fold/builder count without a refinement proving its runtime value between zero and $N$;
+ \item mutation, address observation, import, host access, general allocation, recursion, or a call not satisfying $f\prec_M g$;
+ \item an unmodelled conversion, floating contraction, precision change, or transcendental; and
+ \item an ABI length, header, alignment, separation, or region-end violation.
+\end{itemize}
+Rejected modules have no core-language evaluation. Invocation rejection yields $\mathsf{InvalidABI}$ before the entry body begins.
+
+\subsection{Termination and zero-allocation subset}
+
+\begin{theorem}[Termination of the source calculus]
+\label{target:termination}
+If $\vdash M\;\mathsf{wf}$ and the exported body is closed under an ABI-valid input, its evaluation has a finite derivation.
+\end{theorem}
+
+\begin{proof}
+Assign declaration $D_j$ rank $j$. A call in $D_j$ targets only $D_i$ with $i<j$. We prove, by strong induction on rank, that evaluation of every expression in $D_j$ terminates for every conforming finite environment and store. For a fixed rank, use structural induction on the expression. Variables, constants, and terminal actions are immediate. Ordered child evaluation invokes the hypothesis on finitely many proper subexpressions and stops either at the first error or after the finite list. A selected conditional branch and a let body are proper subexpressions. A call invokes a lower-rank declaration, so the outer induction applies.
+
+For a literal, the finite vector has length $m\leq N$. Induction on the remaining suffix $m-j$ proves termination of its distinct-expression prefix relation: the base seals the prefix, while the step evaluates the syntactically fixed occurrence $e_j$ by structural induction and either stops at its first error or advances to $j+1$. For a fold or builder, evaluation of the count terminates structurally and returns either an error or a word whose certified signed value is some $n$ with $0\leq n\leq N<\infty$. The initial expression, when present, terminates structurally. Induction on residual count $n-k$ proves termination of each iterative auxiliary relation: residual zero uses its base rule; a positive residual evaluates one body occurrence by the structural hypothesis and either stops on error or recurs with residual decreased by one. Store restriction and fresh-name choice are finite mathematical operations on a finite store and introduce no premise. These cases exhaust the grammar and the error-propagation relations of \cref{app:evaluation}.
+\end{proof}
+
+The source zero-allocation subset excludes array literals, builders, and any call whose summary may return a newly materialised aggregate. Input-array reads, scalar/product-of-scalars construction, conditionals, numeric folds with scalar/product-of-scalars accumulators, and qualifying calls remain permitted. “Zero allocation” means zero logical local-object events in the source semantics; it is not a claim about native prologues or runtime metadata.

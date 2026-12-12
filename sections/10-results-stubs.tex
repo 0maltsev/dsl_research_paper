@@ -1,0 +1,19 @@
+\section{Results}
+\label{sec:results}
+
+No compiler or experiment has been executed, so no empirical result is reported. A later version will first report G1/G2 coverage and retained counterexamples or mismatches, then separate matched-scalar and production-optimised estimates, within-kernel size contrasts, the K1/K2-only explicit-SIMD ablation, call-boundary diagnostics, and generated-code/memory evidence. K1's divided batch quantity will be labelled amortised per-contract batch time, never single-contract latency. Exact, upper, and capacity bounds and cumulative, peak, frame, output, and total-memory quantities will remain separate columns.
+
+\section{Discussion}
+\label{sec:discussion}
+
+Discussion is deferred until measurements and artefact checks exist. It will keep language termination, open static-analysis obligations, open translation obligations, and machine observations as distinct claim levels. Conclusions will be limited to K1--K3 and the measured runtime, compiler, host boundary, and machine; the kernel motivations will not be generalised into sampled workload classes.
+
+\section{Threats to Validity}
+\label{sec:result-threats}
+
+The predeclared threats are asymmetric ABI work, compiler-option drift, timer overhead, dependence, session loss, weak tail support, incomplete counters, oracle defects, and synthetic-input scope. Pairing, configuration hashes, disassembly, invalid-run rules, dependence-aware intervals, correctness gates, and immutable datasets mitigate but do not remove these threats. A results-bearing version must add observed exclusions, deviations, missing data, interval diagnostics, and external-validity limits.
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+The present contribution is a restricted source calculus, a scalar candidate-bound and liveness analysis, a formal AOT-Wasm translation design, and a reproducible evaluation methodology for stateless financial kernels. Source termination and finite capacity instantiation are proved; resource soundness, type/size preservation, compiler simulation, target-fault exclusion, and end-to-end observable preservation remain explicit proof obligations. No statement about native-relative performance or latency follows until the planned artefact and experiments exist.
